@@ -72,7 +72,6 @@ _modules = [
     "space_toolsystem_common",
     "space_toolsystem_toolbar",
 
-    "space_clip",
     "space_console",
     "space_dopesheet",
     "space_filebrowser",
@@ -101,6 +100,9 @@ _modules = [
 ]
 
 import bpy
+
+if bpy.app.build_options.editor_clip:
+    _modules.insert(_modules.index("space_console"), "space_clip")
 
 if bpy.app.build_options.freestyle:
     _modules.append("properties_freestyle")
