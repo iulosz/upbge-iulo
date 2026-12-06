@@ -46,13 +46,16 @@ set(LIB
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   bf_editor_datafiles
-  bf_editor_space_sequencer
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
 )
+
+if(WITH_EDITOR_SEQUENCER)
+  list(APPEND LIB bf_editor_space_sequencer)
+endif()
 
 if(WITH_HEADLESS)
   add_definitions(-DWITH_HEADLESS)
