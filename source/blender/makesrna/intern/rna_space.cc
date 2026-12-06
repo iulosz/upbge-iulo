@@ -117,7 +117,9 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      ICON_SEQUENCE,
      "Video Sequencer",
      "Non-linear editor for arranging and mixing scenes, video, audio, and effects"},
+#ifdef WITH_EDITOR_CLIP
     {SPACE_CLIP, "CLIP_EDITOR", ICON_TRACKER, "Movie Clip Editor", "Motion tracking tools"},
+#endif
 
     /* Animation. */
     RNA_ENUM_ITEM_HEADING(N_("Animation"), nullptr),
