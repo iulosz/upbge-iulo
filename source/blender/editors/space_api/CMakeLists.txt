@@ -34,7 +34,6 @@ set(LIB
   bf_editor_space_outliner
   bf_editor_space_project
   bf_editor_space_script
-  bf_editor_space_sequencer
   bf_editor_space_spreadsheet
   bf_editor_space_statusbar
   bf_editor_space_text
@@ -49,6 +48,10 @@ set(LIB
 
 if(WITH_EDITOR_CLIP)
   list(APPEND LIB bf_editor_space_clip)
+endif()
+
+if(WITH_EDITOR_SEQUENCER)
+  list(APPEND LIB bf_editor_space_sequencer)
 endif()
 
 blender_add_lib(bf_editor_space_api "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
