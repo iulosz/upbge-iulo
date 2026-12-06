@@ -129,7 +129,7 @@ Templates presentes em `scripts/startup/bl_app_templates_system/`:
 1. Revisar os templates e workspaces carregados por padrão.
 2. Definir o workspace inicial orientado ao fluxo de jogos.
 3. Ocultar da experiência padrão os fluxos de vídeo/tracking que forem aprovados para remoção.
-4. Manter os editores antigos compilados temporariamente para compatibilidade.
+4. Preservar DNA/RNA e dados de arquivos .blend durante a transição; validar a abertura de projetos antigos.
 
 ### Fase B — Remoção dos editores isoláveis
 
@@ -158,22 +158,30 @@ Para cada lote:
 
 ## 7. Estado desta auditoria
 
-**Concluído nesta etapa:**
+**Concluído nesta etapa — implementação inicial do Clip Editor desligável:**
 
-- Inventário inicial dos módulos de editor e módulos de UI Python.
-- Identificação dos pontos centrais de registro de espaços.
-- Identificação das dependências diretas de Clip Editor e Sequencer.
-- Identificação dos módulos compartilhados que bloqueiam remoção por diretório.
-- Definição dos grupos de preservação e candidatos à remoção.
+- Criada a opção CMake `WITH_EDITOR_CLIP`, com padrão `OFF`.
+- A compilação de `source/blender/editors/space_clip` agora depende dessa opção.
+- A biblioteca do Clip Editor só é ligada ao Space API quando a opção está habilitada.
+- O registro C++ do espaço e de seus operadores é condicionado à opção.
+- O tipo `CLIP_EDITOR` deixa de aparecer no seletor de editores quando a opção está desligada.
+- `bpy.app.build_options.editor_clip` expõe o estado da compilação.
+- A interface Python só importa `space_clip.py` quando o editor está habilitado.
+- As estruturas DNA/RNA e os dados MovieClip foram mantidos nesta fase para evitar uma migração prematura do formato .blend.
+
+Para reativar o editor, configurar CMake com `-DWITH_EDITOR_CLIP=ON`. A opção `WITH_LIBMV` permanece independente e não foi desligada.
 
 **Ainda não executado:**
 
-- Nenhuma pasta de editor foi apagada.
-- Nenhum tipo de espaço foi desregistrado.
-- Nenhuma funcionalidade foi desativada no executável.
-- Nenhuma build ou teste foi executado.
+- Exclusão definitiva dos arquivos-fonte de tracking e Movie Clip.
+- Remoção das estruturas de dados MovieClip ou migração de arquivos .blend.
+- Build Windows Release com a opção desligada e ligada.
+- Testes de abertura de arquivos .blend antigos com áreas Clip.
+- Testes de regressão de modelagem, UV, pintura, materiais, animação, rigging e runtime UPBGE.
 
-A remoção de código não foi iniciada nesta fase porque a auditoria encontrou dependências compartilhadas que tornam a exclusão direta insegura. O próximo lote de código deve ser implementado em commits pequenos, com flags reversíveis e build/teste em cada etapa.
+**Atenção de compatibilidade:** embora DNA/RNA permaneçam, o comportamento de arquivos antigos que contenham uma área Clip ainda precisa ser validado com a opção desligada. Não considerar a compatibilidade comprovada antes desses testes.
+
+A alteração é reversível e está isolada na branch `cleanup/editor-scope-audit`. O próximo lote deve seguir o mesmo padrão: opção de build explícita, registro/interface condicionados, análise de dependências e validação antes de apagar código.
 
 ## 8. Referências do código-base
 
