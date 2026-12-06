@@ -112,11 +112,13 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      ICON_NODETREE,
      "Node Editor",
      "Editor for node-based shading and compositing tools"},
+#ifdef WITH_EDITOR_SEQUENCER
     {SPACE_SEQ,
      "SEQUENCE_EDITOR",
      ICON_SEQUENCE,
      "Video Sequencer",
      "Non-linear editor for arranging and mixing scenes, video, audio, and effects"},
+#endif
 #ifdef WITH_EDITOR_CLIP
     {SPACE_CLIP, "CLIP_EDITOR", ICON_TRACKER, "Movie Clip Editor", "Motion tracking tools"},
 #endif
