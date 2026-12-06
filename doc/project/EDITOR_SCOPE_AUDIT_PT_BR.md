@@ -195,3 +195,53 @@ A alteração é reversível e está isolada na branch `cleanup/editor-scope-aud
 - [Space API — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_api/CMakeLists.txt)
 - [DNA dos espaços](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/makesdna/DNA_space_types.h)
 - [RNA dos espaços](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/makesrna/intern/rna_space.cc)
+
+
+## 9. Segundo lote — Video Sequence Editor
+
+**Opção de compilação:** `WITH_EDITOR_SEQUENCER`  
+**Padrão:** `OFF`  
+**Reativação:** `-DWITH_EDITOR_SEQUENCER=ON`
+
+### Implementado
+
+- Criada a opção CMake `WITH_EDITOR_SEQUENCER` e incluída no resumo de configuração.
+- O diretório `source/blender/editors/space_sequencer` só é adicionado à build quando a opção está habilitada.
+- O alvo `bf_editor_space_sequencer` só é ligado ao Space API e ao Screen Editor quando a opção está habilitada.
+- O registro C++ de `ED_spacetype_sequencer()` e `ED_operatormacros_sequencer()` é condicionado à opção.
+- A entrada `SEQUENCE_EDITOR` deixa de aparecer no seletor de tipos de área quando desativada.
+- `bpy.app.build_options.editor_sequencer` expõe a configuração para scripts Python.
+- Os módulos Python `space_sequencer`, `properties_strip` e `properties_strip_modifier` só são carregados quando a opção está habilitada.
+- Ações de renderização específicas do Sequencer no Topbar e o controle de cena do Sequencer no Image Editor são ocultados quando desativado.
+- Chamadas da tela do Blender para helpers do editor — sincronização de cena-strip, animação de playback no preview e intervalo de playback de scene strip — são compiladas somente com `WITH_EDITOR_SEQUENCER`.
+
+### O que foi preservado deliberadamente
+
+- O núcleo `bf::sequencer` permanece ligado a componentes gerais da tela, nós e processamento de cenas. Isso evita remover junto funções internas que não pertencem à interface do editor.
+- Estruturas DNA `SpaceSeq`, dados de strips e enumerações de notificação permanecem no formato .blend.
+- Definições RNA de dados de Sequencer permanecem registradas para preservar leitura e introspecção de dados antigos. Apenas o tipo de área é ocultado do seletor.
+- O sistema de áudio e dependências gerais de animação continuam presentes.
+- O diretório-fonte `source/blender/editors/space_sequencer` não foi apagado; fica fora da build padrão e pode ser reativado pela opção CMake.
+
+### Itens ainda não removidos
+
+- A implementação central de processamento `source/blender/sequencer`.
+- Dados e propriedades de Sequencer no DNA/RNA.
+- Suporte OpenTimelineIO (`WITH_OPENTIMELINEIO`) e bibliotecas relacionadas.
+- Template de aplicação `scripts/startup/bl_app_templates_system/Video_Editing`.
+- Compatibilidade visual e migração de arquivos .blend que tenham áreas `SPACE_SEQ` salvas.
+
+### Validação
+
+A verificação estática confirmou os pontos de integração nesta branch:
+
+- Opção CMake declarada com padrão `OFF`.
+- Subdiretório e dependências de build condicionados.
+- Registro de espaço e macros condicionado.
+- Chamadas `ed::vse::` em `screen_ops.cc` protegidas pelo mesmo macro.
+- Entrada do seletor RNA condicionada.
+- Build option Python exposta.
+- Módulos Python e controles de UI condicionados.
+
+**Ainda não executado:** build Windows, testes C++/Python, abertura de projetos .blend com Sequencer salvo, teste de áudio/playback e teste com `WITH_EDITOR_SEQUENCER=ON`. A compatibilidade com áreas antigas `SPACE_SEQ` deve ser considerada pendente até esses testes.
+
