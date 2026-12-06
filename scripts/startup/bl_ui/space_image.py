@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import bpy
+
 from bpy.types import (
     AssetShelf,
     Header,
@@ -948,7 +950,8 @@ class IMAGE_HT_header(Header):
             seq_scene = context.sequencer_scene
             scene = context.scene
 
-            if show_render and seq_scene and (seq_scene != scene):
+            if (bpy.app.build_options.editor_sequencer and show_render and seq_scene and
+                    (seq_scene != scene)):
                 row = layout.row()
                 row.prop(sima, "show_sequencer_scene", text="")
 
