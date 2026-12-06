@@ -1,0 +1,189 @@
+# Auditoria de escopo dos editores — fork UPBGE
+
+**Data:** 6 de dezembro de 2026  
+**Base auditada:** `iulosz/upbge-iulo`  
+**Commit-base:** `27ab1c8c18cceaf120e14d1689a2d0b550dc7d20`  
+**Branch de trabalho:** `cleanup/editor-scope-audit`
+
+## 1. Objetivo
+
+Transformar o fork em uma distribuição Blender mais enxuta e orientada ao fluxo de criação de jogos. O trabalho é de redução de ferramentas e da interface, não de remoção indiscriminada de subsistemas internos.
+
+### Funcionalidades que devem permanecer
+
+- Modelagem e edição de malhas 3D, como base para criação e preparação de assets.
+- Edição UV.
+- Pintura de texturas.
+- Animação e rigging.
+- Sistemas de materiais e Shader Editor.
+- Importação/exportação de assets, Outliner, gerenciamento de arquivos e bibliotecas de assets.
+- Infraestrutura de viewport, transformação, depuração, Python e automação.
+- Recursos de renderização necessários à visualização e preparação de assets.
+
+A modelagem 3D foi classificada como preservada nesta auditoria porque é parte direta do fluxo de criação de assets para jogos. A escultura permanece como candidata a remoção seletiva, não como uma decisão de apagar todo o módulo de pintura.
+
+## 2. Estrutura de editores encontrada
+
+O projeto não possui opções CMake individuais para a maioria dos editores. Em `source/blender/editors/CMakeLists.txt`, os subdiretórios são adicionados incondicionalmente quando `WITH_BLENDER OR WITH_PLAYER` está habilitado.
+
+O registro dos tipos de espaço é centralizado em `source/blender/editors/space_api/spacetypes.cc`. A interface Python é carregada em `scripts/startup/bl_ui/__init__.py`, que importa os módulos de UI.
+
+Consequência: retirar apenas a pasta de um editor ou apagar sua importação Python não constitui uma remoção completa. Também é necessário rastrear registro C++, RNA, DNA, menus, operadores, dependências de build e compatibilidade de arquivos .blend.
+
+## 3. Matriz de preservação
+
+| Área | Principais caminhos identificados | Decisão |
+|---|---|---|
+| Modelagem 3D | `editors/mesh`, `editors/object`, `editors/transform`, `editors/space_view3d`, `bmesh` | Preservar |
+| UV | `editors/uvedit`, `editors/space_image` | Preservar |
+| Pintura de textura | `editors/sculpt_paint/mesh/paint_image*`, `paint_ops.cc`, `space_image` | Preservar |
+| Animação | `animrig`, `editors/animation`, `space_action`, `space_graph`, `space_nla`, `space_dopesheet.py` | Preservar |
+| Rigging | `editors/armature`, `animrig`, `space_view3d` | Preservar |
+| Materiais/shaders | `editors/space_node`, `nodes`, `properties_material.py`, `node_add_menu_shader.py`, `gpu` | Preservar |
+| Assets e arquivos | `editors/asset`, `space_file`, `space_outliner`, `asset_system` | Preservar |
+| Script e automação | `space_text`, `space_console`, `python` | Preservar |
+
+### Observação importante sobre pintura
+
+O alvo `bf_editor_sculpt_paint` é misto. Seu CMake reúne pintura de imagem, pintura de vértices/pesos, ferramentas de Grease Pencil, escultura de malhas e escultura de curvas. Remover o alvo inteiro quebraria a pintura de texturas. Se a escultura for retirada, a separação deve ocorrer por arquivos/funções e chamadas de registro, mantendo as dependências usadas pela pintura.
+
+## 4. Candidatos à remoção ou desativação
+
+### 4.1 Motion Tracking / Movie Clip Editor
+
+**Arquivos e pontos de integração encontrados:**
+
+- `source/blender/editors/space_clip/` — editor e operações de tracking.
+- `scripts/startup/bl_ui/space_clip.py` — painéis e menus Python.
+- `source/blender/editors/space_api/spacetypes.cc` — chamada `ED_spacetype_clip()`.
+- `source/blender/editors/space_api/CMakeLists.txt` — dependência `bf_editor_space_clip`.
+- `source/blender/makesrna/intern/rna_space.cc` — enum e propriedades do Clip Editor.
+- `source/blender/makesdna/DNA_space_types.h` — estrutura `SpaceClip`.
+- `source/blender/editors/screen/screen_ops.cc` — operações que reconhecem `SPACE_CLIP`.
+
+**Avaliação:** candidato forte para remoção do editor de tracking. Não remover a estrutura DNA/RNA antes de decidir como abrir arquivos antigos que contenham áreas Clip e de verificar dependências de MovieClip usadas por outros módulos.
+
+### 4.2 Video Sequence Editor
+
+**Arquivos e pontos de integração encontrados:**
+
+- `source/blender/editors/space_sequencer/` — editor de sequências.
+- `source/blender/sequencer/` — subsistema de sequenciamento.
+- `scripts/startup/bl_ui/space_sequencer.py` — interface Python.
+- `scripts/startup/bl_ui/properties_strip.py` e `properties_strip_modifier.py` — propriedades de strips.
+- `source/blender/editors/space_api/spacetypes.cc` — chamada `vse::ED_spacetype_sequencer()`.
+- `source/blender/editors/space_api/CMakeLists.txt` — dependência `bf_editor_space_sequencer`.
+- `source/blender/editors/screen/CMakeLists.txt` — `bf_editor_screen` liga diretamente `bf_editor_space_sequencer`.
+- `source/blender/editors/space_node/CMakeLists.txt` — Node Editor também depende de `bf::sequencer` e `bf_compositor`.
+- `source/blender/makesrna/intern/rna_space.cc` e `DNA_space_types.h` — dados e propriedades do espaço.
+
+**Avaliação:** candidato para retirada, mas não isolado no estado atual. É preciso separar as dependências usadas pelo editor de nós e pelas operações de tela antes de excluir o alvo. O subsistema de áudio não deve ser removido junto: áudio é parte do fluxo de criação e validação de jogos.
+
+### 4.3 Compositor
+
+**Pontos encontrados:**
+
+- `source/blender/compositor/` — subsistema de composição.
+- `scripts/startup/bl_ui/node_add_menu_compositor.py` e `properties_compositor.py` — interface e menus.
+- `source/blender/editors/space_node/` — o mesmo editor hospeda árvores Shader, Geometry e Compositor.
+- `source/blender/editors/space_node/CMakeLists.txt` — dependências explícitas de compositor e sequencer.
+
+**Avaliação:** candidato à desativação como tipo de árvore e conjunto de ferramentas, não pela exclusão do Node Editor. O Shader Editor precisa continuar plenamente funcional. Será necessário separar registro de tipos de árvore, menus, operadores, RNA e nós do compositor.
+
+### 4.4 Escultura
+
+**Pontos encontrados:**
+
+- `source/blender/editors/sculpt_paint/CMakeLists.txt` mistura arquivos `paint_*`, `sculpt_*`, ferramentas de curvas e Grease Pencil.
+- O mesmo alvo contém operações de pintura de imagens e texturas.
+
+**Avaliação:** candidato à remoção seletiva. Não excluir `bf_editor_sculpt_paint` inteiro. Primeiro separar as fontes de escultura da pintura e identificar funções comuns antes de editar o CMake.
+
+### 4.5 Workspaces e templates
+
+Templates presentes em `scripts/startup/bl_app_templates_system/`:
+
+- `Game_Engine`
+- `Video_Editing`
+- `VFX`
+- `Sculpting`
+- `Storyboarding`
+- `2D_Animation`
+
+**Avaliação:** manter `Game_Engine`. Os templates `Video_Editing`, `Sculpting` e `Storyboarding` podem sair do pacote padrão após validação. `VFX` e `2D_Animation` devem ser avaliados antes da remoção, pois podem apoiar a criação de assets para jogos. Remover um template não é equivalente a remover seu subsistema do código.
+
+## 5. Componentes que não devem ser removidos por engano
+
+1. **Node Editor:** compartilhado entre materiais/shaders, Geometry Nodes e Compositor. Preservar o editor e remover apenas os modos não desejados após isolamento.
+2. **Sculpt/Paint:** compartilhado entre escultura e pintura. Preservar pintura de texturas.
+3. **Dope Sheet, Graph Editor e NLA:** fazem parte do fluxo de animação. Preservar.
+4. **Image Editor:** é necessário para UV, imagens e pintura de textura. Preservar.
+5. **Viewport e Transform:** necessários à modelagem, rigging, seleção e manipulação de assets. Preservar.
+6. **Áudio:** preservar a infraestrutura de áudio usada em projetos de jogos, mesmo que o editor de sequências seja retirado.
+7. **DNA/RNA e leitura de .blend:** manter compatibilidade durante a transição; espaços antigos podem continuar armazenados em arquivos de usuário.
+
+## 6. Ordem de execução recomendada
+
+### Fase A — Limpeza reversível da experiência padrão
+
+1. Revisar os templates e workspaces carregados por padrão.
+2. Definir o workspace inicial orientado ao fluxo de jogos.
+3. Ocultar da experiência padrão os fluxos de vídeo/tracking que forem aprovados para remoção.
+4. Manter os editores antigos compilados temporariamente para compatibilidade.
+
+### Fase B — Remoção dos editores isoláveis
+
+1. Isolar Clip Editor e Motion Tracking.
+2. Criar opções CMake específicas para ativar/desativar esses recursos.
+3. Condicionar o registro C++ e a importação da UI Python.
+4. Manter leitura/compatibilidade de arquivos antigos quando possível.
+
+### Fase C — Remoção dos recursos compartilhados por partes
+
+1. Desacoplar compositor do Node Editor de shaders.
+2. Separar arquivos de escultura das fontes de pintura.
+3. Retirar menus, painéis, operadores e nós exclusivamente pertencentes aos recursos removidos.
+4. Ajustar RNA/DNA apenas depois do mapa de dependências e da política de compatibilidade.
+
+### Fase D — Validação
+
+Para cada lote:
+
+- Compilar Windows em Release.
+- Executar testes C++ e Python afetados.
+- Abrir projetos .blend de referência.
+- Testar modelagem, UV, pintura, materiais/shaders, animação e rigging.
+- Testar importação/exportação e runtime UPBGE.
+- Comparar logs e garantir que não existam referências ausentes ou tipos de espaço sem registro.
+
+## 7. Estado desta auditoria
+
+**Concluído nesta etapa:**
+
+- Inventário inicial dos módulos de editor e módulos de UI Python.
+- Identificação dos pontos centrais de registro de espaços.
+- Identificação das dependências diretas de Clip Editor e Sequencer.
+- Identificação dos módulos compartilhados que bloqueiam remoção por diretório.
+- Definição dos grupos de preservação e candidatos à remoção.
+
+**Ainda não executado:**
+
+- Nenhuma pasta de editor foi apagada.
+- Nenhum tipo de espaço foi desregistrado.
+- Nenhuma funcionalidade foi desativada no executável.
+- Nenhuma build ou teste foi executado.
+
+A remoção de código não foi iniciada nesta fase porque a auditoria encontrou dependências compartilhadas que tornam a exclusão direta insegura. O próximo lote de código deve ser implementado em commits pequenos, com flags reversíveis e build/teste em cada etapa.
+
+## 8. Referências do código-base
+
+- [Editores — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/CMakeLists.txt)
+- [Registro de espaços](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_api/spacetypes.cc)
+- [Registro da UI Python](https://github.com/iulosz/upbge-iulo/blob/master/scripts/startup/bl_ui/__init__.py)
+- [Clip Editor — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_clip/CMakeLists.txt)
+- [Sequencer — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_sequencer/CMakeLists.txt)
+- [Node Editor — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_node/CMakeLists.txt)
+- [Sculpt/Paint — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/sculpt_paint/CMakeLists.txt)
+- [Space API — CMake](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/editors/space_api/CMakeLists.txt)
+- [DNA dos espaços](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/makesdna/DNA_space_types.h)
+- [RNA dos espaços](https://github.com/iulosz/upbge-iulo/blob/master/source/blender/makesrna/intern/rna_space.cc)
