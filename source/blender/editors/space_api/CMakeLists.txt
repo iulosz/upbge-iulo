@@ -23,7 +23,6 @@ set(LIB
   bf_editor_geometry
   bf_editor_space_action
   bf_editor_space_buttons
-  bf_editor_space_clip
   bf_editor_space_console
   bf_editor_space_file
   bf_editor_space_graph
@@ -47,5 +46,9 @@ set(LIB
   PRIVATE bf::nodes
   PRIVATE bf::windowmanager
 )
+
+if(WITH_EDITOR_CLIP)
+  list(APPEND LIB bf_editor_space_clip)
+endif()
 
 blender_add_lib(bf_editor_space_api "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
