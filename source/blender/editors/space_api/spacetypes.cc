@@ -25,7 +25,9 @@
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
 #include "ED_asset.hh"
-#include "ED_clip.hh"
+#ifdef WITH_EDITOR_CLIP
+#  include "ED_clip.hh"
+#endif
 #include "ED_curve.hh"
 #include "ED_curves.hh"
 #include "ED_curves_sculpt.hh"
@@ -84,7 +86,9 @@ void ED_spacetypes_init()
   ED_spacetype_logic();
   ED_spacetype_console();
   ED_spacetype_userpref();
+#ifdef WITH_EDITOR_CLIP
   ED_spacetype_clip();
+#endif
   ED_spacetype_project();
   ED_spacetype_statusbar();
   ED_spacetype_topbar();
@@ -170,7 +174,9 @@ void ED_spacemacros_init()
   ED_operatormacros_file();
   ED_operatormacros_graph();
   ED_operatormacros_action();
+#ifdef WITH_EDITOR_CLIP
   ED_operatormacros_clip();
+#endif
   ED_operatormacros_curve();
   curves::operatormacros_curves();
   pointcloud::operatormacros_pointcloud();
