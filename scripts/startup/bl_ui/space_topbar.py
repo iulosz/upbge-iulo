@@ -570,10 +570,12 @@ class TOPBAR_MT_render(Menu):
 
         rd = context.scene.render
         scene = context.scene
-        seq_scene = context.sequencer_scene
-        strips = getattr(context, "strips", ())
-
-        can_render_seq = seq_scene and seq_scene.render.use_sequencer and strips
+        if bpy.app.build_options.editor_sequencer:
+            seq_scene = context.sequencer_scene
+            strips = getattr(context, "strips", ())
+            can_render_seq = seq_scene and seq_scene.render.use_sequencer and strips
+        else:
+            can_render_seq = False
 
         layout.operator("render.render", text="Render Image", icon='RENDER_STILL').use_viewport = True
         props = layout.operator("render.render", text="Render Animation", icon='RENDER_ANIMATION')
