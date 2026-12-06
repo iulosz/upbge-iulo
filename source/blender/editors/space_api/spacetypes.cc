@@ -222,7 +222,9 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_paint(keyconf);
   ED_keymap_mask(keyconf);
   ED_keymap_marker(keyconf);
+#ifdef WITH_EDITOR_SCULPT
   sculpt_paint::keymap_sculpt(keyconf);
+#endif
 
   ui::ED_keymap_view2d(keyconf);
   ui::keymap_ui(keyconf);

@@ -2026,6 +2026,13 @@ static const EnumPropertyItem *object_mode_set_itemf(bContext *C,
   const Object *ob = CTX_data_active_object(C);
   if (ob) {
     while (input->identifier) {
+#ifndef WITH_EDITOR_SCULPT
+      /* Keep the RNA enum for compatibility, but hide Mesh Sculpt from mode selectors. */
+      if (input->value == OB_MODE_SCULPT) {
+        input++;
+        continue;
+      }
+#endif
       if (mode_compat_test(ob, eObjectMode(input->value))) {
         RNA_enum_item_add(&item, &totitem, input);
       }

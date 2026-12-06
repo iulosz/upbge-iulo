@@ -4277,6 +4277,11 @@ class VIEW3D_PT_tools_active(ToolSelectPanelHelper, Panel):
     }
 
 
+# Mesh Sculpt Mode is optional in this fork; keep Curves and Grease Pencil Sculpt tools.
+if not bpy.app.build_options.editor_sculpt:
+    VIEW3D_PT_tools_active._tools.pop('SCULPT', None)
+
+
 class SEQUENCER_PT_tools_active(ToolSelectPanelHelper, Panel):
     bl_space_type = 'SEQUENCE_EDITOR'
     bl_region_type = 'TOOLS'

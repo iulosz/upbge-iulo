@@ -31,6 +31,7 @@ static PyStructSequence_Field app_builtopts_info_fields[] = {
     {"gameengine", nullptr},
     {"editor_clip", nullptr},
     {"editor_sequencer", nullptr},
+    {"editor_sculpt", nullptr},
     {"image_cineon", nullptr},
     {"image_dds", nullptr},
     {"image_hdr", nullptr},
@@ -149,6 +150,12 @@ static PyObject *make_builtopts_info()
 #endif
 
 #ifdef WITH_EDITOR_SEQUENCER
+  SetObjIncref(Py_True);
+#else
+  SetObjIncref(Py_False);
+#endif
+
+#ifdef WITH_EDITOR_SCULPT
   SetObjIncref(Py_True);
 #else
   SetObjIncref(Py_False);

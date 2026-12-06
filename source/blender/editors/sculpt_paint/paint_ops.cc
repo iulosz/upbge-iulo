@@ -681,9 +681,11 @@ void ED_keymap_paint(wmKeyConfig *keyconf)
   keymap = WM_keymap_ensure(keyconf, "Paint Curve", SPACE_EMPTY, RGN_TYPE_WINDOW);
   keymap->poll = paint_curve_poll;
 
-  /* Sculpt mode */
+#ifdef WITH_EDITOR_SCULPT
+  /* Mesh Sculpt Mode */
   keymap = WM_keymap_ensure(keyconf, "Sculpt", SPACE_EMPTY, RGN_TYPE_WINDOW);
   keymap->poll = sculpt_mode_poll;
+#endif
 
   /* Vertex Paint mode */
   keymap = WM_keymap_ensure(keyconf, "Vertex Paint", SPACE_EMPTY, RGN_TYPE_WINDOW);
@@ -709,7 +711,9 @@ void ED_keymap_paint(wmKeyConfig *keyconf)
 
   /* paint stroke */
   keymap = paint_stroke_modal_keymap(keyconf);
+#ifdef WITH_EDITOR_SCULPT
   WM_modalkeymap_assign(keymap, "SCULPT_OT_brush_stroke");
+#endif
   WM_modalkeymap_assign(keymap, "PAINT_OT_vertex_paint");
   WM_modalkeymap_assign(keymap, "PAINT_OT_weight_paint");
   WM_modalkeymap_assign(keymap, "PAINT_OT_image_paint");

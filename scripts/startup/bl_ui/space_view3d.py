@@ -109,7 +109,7 @@ class VIEW3D_HT_tool_header(Header):
             layout.popover("VIEW3D_PT_tools_brush_display")
 
         # NOTE: general mode options should be added to `draw_mode_settings`.
-        if tool_mode == 'SCULPT':
+        if tool_mode == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             if is_valid_context:
                 draw_3d_brush_settings(layout, tool_mode)
         elif tool_mode == 'PAINT_VERTEX':
@@ -179,7 +179,7 @@ class VIEW3D_HT_tool_header(Header):
             ob = context.object
             _row, sub = row_for_mirror()
             sub.prop(ob.pose, "use_mirror_x", text="X", toggle=True)
-        elif mode_string in {'EDIT_MESH', 'PAINT_WEIGHT', 'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'}:
+        elif mode_string in {'EDIT_MESH', 'PAINT_WEIGHT', 'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'} and (mode_string != 'SCULPT' or bpy.app.build_options.editor_sculpt):
             # Mesh Modes, Use Mesh Symmetry
             ob = context.object
             row, sub = row_for_mirror()
@@ -212,7 +212,7 @@ class VIEW3D_HT_tool_header(Header):
         # Expand panels from the side-bar as popovers.
         popover_kw = {"space_type": 'VIEW_3D', "region_type": 'UI', "category": "Tool"}
 
-        if mode_string == 'SCULPT':
+        if mode_string == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             layout.popover_group(context=".sculpt_mode", **popover_kw)
         elif mode_string == 'PAINT_VERTEX':
             layout.popover_group(context=".vertexpaint", **popover_kw)
@@ -1012,7 +1012,7 @@ class VIEW3D_HT_header(Header):
                     icon=VIEW3D_HT_header._grease_pencil_sculpt_automasking_icon(tool_settings.gpencil_sculpt),
                 )
 
-        elif object_mode == 'SCULPT':
+        elif object_mode == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             # If the active tool supports it, show the canvas selector popover.
             from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
             tool = ToolSelectPanelHelper.tool_active_from_context(context)
@@ -1131,7 +1131,7 @@ class VIEW3D_HT_header(Header):
             sub.popover(panel="VIEW3D_PT_overlay_edit_curve", text="", icon='EDITMODE_HLT')
         elif mode_string == 'EDIT_CURVES':
             sub.popover(panel="VIEW3D_PT_overlay_edit_curves", text="", icon='EDITMODE_HLT')
-        elif mode_string == 'SCULPT':
+        elif mode_string == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             sub.popover(panel="VIEW3D_PT_overlay_sculpt", text="", icon='SCULPTMODE_HLT')
         elif mode_string == 'SCULPT_CURVES':
             sub.popover(panel="VIEW3D_PT_overlay_sculpt_curves", text="", icon='SCULPTMODE_HLT')
@@ -1283,9 +1283,9 @@ class VIEW3D_MT_editor_menus(Menu):
         elif obj:
             if mode_string not in {
                 'PAINT_TEXTURE', 'SCULPT_CURVES', 'PAINT_GREASE_PENCIL', 'SCULPT_GREASE_PENCIL', 'VERTEX_GREASE_PENCIL'
-            }:
+            } and (mode_string != 'SCULPT' or bpy.app.build_options.editor_sculpt):
                 layout.menu("VIEW3D_MT_" + mode_string.lower())
-            if mode_string == 'SCULPT':
+            if mode_string == 'SCULPT' and bpy.app.build_options.editor_sculpt:
                 layout.menu("VIEW3D_MT_mask")
                 layout.menu("VIEW3D_MT_face_sets")
                 layout.template_node_operator_asset_root_items()
@@ -4111,76 +4111,77 @@ class VIEW3D_MT_mask(Menu):
         props = layout.operator("paint.mask_line_gesture", text="Line Mask")
         props = layout.operator("paint.mask_polyline_gesture", text="Polyline Mask")
 
-        layout.separator()
+        if bpy.app.build_options.editor_sculpt:
+            layout.separator()
 
-        props = layout.operator("sculpt.mask_filter", text="Smooth Mask")
-        props.filter_type = 'SMOOTH'
+            props = layout.operator("sculpt.mask_filter", text="Smooth Mask")
+            props.filter_type = 'SMOOTH'
 
-        props = layout.operator("sculpt.mask_filter", text="Sharpen Mask")
-        props.filter_type = 'SHARPEN'
+            props = layout.operator("sculpt.mask_filter", text="Sharpen Mask")
+            props.filter_type = 'SHARPEN'
 
-        props = layout.operator("sculpt.mask_filter", text="Grow Mask")
-        props.filter_type = 'GROW'
+            props = layout.operator("sculpt.mask_filter", text="Grow Mask")
+            props.filter_type = 'GROW'
 
-        props = layout.operator("sculpt.mask_filter", text="Shrink Mask")
-        props.filter_type = 'SHRINK'
+            props = layout.operator("sculpt.mask_filter", text="Shrink Mask")
+            props.filter_type = 'SHRINK'
 
-        props = layout.operator("sculpt.mask_filter", text="Increase Contrast")
-        props.filter_type = 'CONTRAST_INCREASE'
-        props.auto_iteration_count = False
+            props = layout.operator("sculpt.mask_filter", text="Increase Contrast")
+            props.filter_type = 'CONTRAST_INCREASE'
+            props.auto_iteration_count = False
 
-        props = layout.operator("sculpt.mask_filter", text="Decrease Contrast")
-        props.filter_type = 'CONTRAST_DECREASE'
-        props.auto_iteration_count = False
+            props = layout.operator("sculpt.mask_filter", text="Decrease Contrast")
+            props.filter_type = 'CONTRAST_DECREASE'
+            props.auto_iteration_count = False
 
-        layout.separator()
+            layout.separator()
 
-        props = layout.operator("sculpt.expand", text="Expand Mask by Topology")
-        props.target = 'MASK'
-        props.falloff_type = 'GEODESIC'
-        props.invert = False
-        props.use_auto_mask = False
-        props.use_mask_preserve = True
+            props = layout.operator("sculpt.expand", text="Expand Mask by Topology")
+            props.target = 'MASK'
+            props.falloff_type = 'GEODESIC'
+            props.invert = False
+            props.use_auto_mask = False
+            props.use_mask_preserve = True
 
-        props = layout.operator("sculpt.expand", text="Expand Mask by Normals")
-        props.target = 'MASK'
-        props.falloff_type = 'NORMALS'
-        props.invert = False
-        props.use_mask_preserve = True
+            props = layout.operator("sculpt.expand", text="Expand Mask by Normals")
+            props.target = 'MASK'
+            props.falloff_type = 'NORMALS'
+            props.invert = False
+            props.use_mask_preserve = True
 
-        layout.separator()
+            layout.separator()
 
-        props = layout.operator("sculpt.paint_mask_extract", text="Mask Extract")
+            props = layout.operator("sculpt.paint_mask_extract", text="Mask Extract")
 
-        layout.separator()
+            layout.separator()
 
-        props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice")
-        props.fill_holes = False
-        props.new_object = False
-        props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice and Fill Holes")
-        props.new_object = False
-        props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice to New Object")
+            props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice")
+            props.fill_holes = False
+            props.new_object = False
+            props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice and Fill Holes")
+            props.new_object = False
+            props = layout.operator("sculpt.paint_mask_slice", text="Mask Slice to New Object")
 
-        layout.separator()
+            layout.separator()
 
-        props = layout.operator("sculpt.mask_from_cavity", text="Mask from Cavity")
-        props.settings_source = 'OPERATOR'
+            props = layout.operator("sculpt.mask_from_cavity", text="Mask from Cavity")
+            props.settings_source = 'OPERATOR'
 
-        props = layout.operator("sculpt.mask_from_boundary", text="Mask from Mesh Boundary")
-        props.settings_source = 'OPERATOR'
-        props.boundary_mode = 'MESH'
+            props = layout.operator("sculpt.mask_from_boundary", text="Mask from Mesh Boundary")
+            props.settings_source = 'OPERATOR'
+            props.boundary_mode = 'MESH'
 
-        props = layout.operator("sculpt.mask_from_boundary", text="Mask from Face Sets Boundary")
-        props.settings_source = 'OPERATOR'
-        props.boundary_mode = 'FACE_SETS'
+            props = layout.operator("sculpt.mask_from_boundary", text="Mask from Face Sets Boundary")
+            props.settings_source = 'OPERATOR'
+            props.boundary_mode = 'FACE_SETS'
 
-        props = layout.operator("sculpt.mask_by_color", text="Mask by Color")
+            props = layout.operator("sculpt.mask_by_color", text="Mask by Color")
 
-        layout.separator()
+            layout.separator()
 
-        layout.menu("VIEW3D_MT_random_mask", text="Random Mask")
+            layout.menu("VIEW3D_MT_random_mask", text="Random Mask")
 
-        layout.template_node_operator_asset_menu_items(catalog_path=self.bl_label)
+            layout.template_node_operator_asset_menu_items(catalog_path=self.bl_label)
 
 
 class VIEW3D_MT_face_sets(Menu):
@@ -6465,7 +6466,7 @@ class VIEW3D_MT_mesh_paint_automasking_pie(Menu):
             pie.prop(settings, "use_automasking_topology", text="Topology")
         else:
             pie.separator()
-        if mode == 'SCULPT':
+        if mode == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             pie.prop(settings, "use_automasking_face_sets", text="Face Sets")
         else:
             pie.separator()
@@ -6473,7 +6474,7 @@ class VIEW3D_MT_mesh_paint_automasking_pie(Menu):
             pie.prop(settings, "use_automasking_boundary_edges", text="Mesh Boundary")
         else:
             pie.separator()
-        if mode == 'SCULPT':
+        if mode == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             pie.prop(settings, "use_automasking_boundary_face_sets", text="Face Sets Boundary")
         else:
             pie.separator()
@@ -9163,7 +9164,7 @@ class VIEW3D_PT_mesh_paint_automasking(Panel):
 
         use_face_set = False
         use_operators = False
-        if mode == 'SCULPT':
+        if mode == 'SCULPT' and bpy.app.build_options.editor_sculpt:
             use_face_set = True
             use_operators = True
 
@@ -9747,6 +9748,26 @@ classes = (
     VIEW3D_PT_greasepencil_vertex_paint_context_menu,
     VIEW3D_PT_greasepencil_weight_context_menu,
 )
+
+
+if not bpy.app.build_options.editor_sculpt:
+    _mesh_sculpt_ui_classes = {
+        VIEW3D_MT_sculpt,
+        VIEW3D_MT_sculpt_set_pivot,
+        VIEW3D_MT_sculpt_transform,
+        VIEW3D_MT_sculpt_showhide,
+        VIEW3D_MT_sculpt_trim,
+        VIEW3D_MT_face_sets,
+        VIEW3D_MT_face_sets_init,
+        VIEW3D_MT_random_mask,
+        VIEW3D_MT_sculpt_mask_edit_pie,
+        VIEW3D_MT_sculpt_face_sets_edit_pie,
+        VIEW3D_PT_overlay_sculpt,
+        VIEW3D_PT_sculpt_context_menu,
+        VIEW3D_AST_brush_sculpt,
+    }
+    classes = tuple(cls for cls in classes if cls not in _mesh_sculpt_ui_classes)
+    del _mesh_sculpt_ui_classes
 
 
 if __name__ == "__main__":  # only for live edit.

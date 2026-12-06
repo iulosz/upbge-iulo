@@ -245,3 +245,52 @@ A verificação estática confirmou os pontos de integração nesta branch:
 
 **Ainda não executado:** build Windows, testes C++/Python, abertura de projetos .blend com Sequencer salvo, teste de áudio/playback e teste com `WITH_EDITOR_SEQUENCER=ON`. A compatibilidade com áreas antigas `SPACE_SEQ` deve ser considerada pendente até esses testes.
 
+
+
+## 10. Terceiro lote — Mesh Sculpt Mode
+
+**Opção:** `WITH_EDITOR_SCULPT`  
+**Padrão:** `OFF`  
+**Reativação:** `-DWITH_EDITOR_SCULPT=ON`
+
+### Escopo escolhido
+
+Esta etapa desativa somente o **Sculpt Mode de malhas**. Permanecem habilitados:
+
+- Texture Paint, Vertex Paint e Weight Paint.
+- Edição UV e os operadores de UV Sculpt.
+- Sculpt Curves, incluindo grooming de cabelo.
+- Grease Pencil Sculpt.
+- Dados RNA/DNA e a capacidade de sair do modo em arquivos `.blend` salvos anteriormente em Mesh Sculpt.
+
+### Implementado
+
+- Criada a opção CMake `WITH_EDITOR_SCULPT`, padrão `OFF`, e incluída no resumo de configuração.
+- `bpy.app.build_options.editor_sculpt` expõe o estado da opção para a UI Python.
+- O registro dos operadores exclusivos de Mesh Sculpt e seus keymaps fica condicionado à opção.
+- O operador de alternância `SCULPT_OT_sculptmode_toggle` permanece registrado para permitir sair de arquivos antigos no modo Sculpt; quando o recurso está desligado, seu poll só permite a operação se o objeto já estiver em Sculpt Mode.
+- Mesh Sculpt deixa de aparecer na lista dinâmica de modos do objeto. A enumeração RNA principal permanece para compatibilidade de dados e scripts.
+- A barra de ferramentas e os painéis de Mesh Sculpt são removidos da UI quando a opção está desligada.
+- Os menus Mesh Sculpt e seus asset shelves não são registrados na UI padrão.
+- O menu de máscaras mantém operações comuns de pintura; filtros, extração, expansão e geração de máscaras específicos de Mesh Sculpt ficam condicionados à opção.
+- Os controles de automasking continuam registrados para Texture Paint e Vertex/Weight Paint; as opções de Face Sets e os operadores exclusivos de escultura não são mostrados com a opção desligada.
+- Curves Sculpt, Grease Pencil Sculpt e UV Sculpt não são incluídos nessa desativação.
+
+### O que continua compilado deliberadamente
+
+O alvo CMake `bf_editor_sculpt_paint` permanece no build. Ele reúne fontes compartilhadas de strokes, cursores, pintura de imagem, pintura de vértices/pesos, Grease Pencil e lógica de sessão usada por mais de um modo. Esta etapa desativa Mesh Sculpt na interface e no registro de operadores, mas não exclui seu conjunto de arquivos-fonte nem promete redução do tamanho do executável.
+
+A separação física dos fontes de Mesh Sculpt exigirá outra refatoração, com validação individual das funções partilhadas. Não deve ser feita removendo `bf_editor_sculpt_paint` inteiro.
+
+### Validação
+
+Verificações estáticas do lote devem confirmar:
+- Opção CMake OFF por padrão e macro condicional.
+- Registro de operadores e keymaps de Mesh Sculpt protegido pela macro.
+- Operador de saída de Sculpt ainda disponível, sem permitir reentrada na build OFF.
+- Seletores e UI Mesh Sculpt filtrados.
+- Texture Paint, Vertex Paint, Weight Paint, UV Sculpt, Curves Sculpt e Grease Pencil Sculpt preservados.
+
+**Ainda pendente:** build Windows Release com a opção OFF e ON; testes C++/Python; abertura de arquivos `.blend` com Mesh Sculpt ativo; teste manual de todos os modos preservados.
+
+**Status:** implementação aplicada nesta branch; compilação e testes reais ainda não foram executados.

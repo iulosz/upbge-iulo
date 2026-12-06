@@ -549,6 +549,11 @@ if(WITH_EDITOR_SEQUENCER)
   add_definitions(-DWITH_EDITOR_SEQUENCER)
 endif()
 
+option(WITH_EDITOR_SCULPT "Enable mesh Sculpt Mode tools" OFF)
+if(WITH_EDITOR_SCULPT)
+  add_definitions(-DWITH_EDITOR_SCULPT)
+endif()
+
 # Camera/motion tracking
 option(WITH_LIBMV "Enable Libmv structure from motion library" ON)
 
@@ -2640,6 +2645,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_GAMEENGINE)
   info_cfg_option(WITH_EDITOR_CLIP)
   info_cfg_option(WITH_EDITOR_SEQUENCER)
+  info_cfg_option(WITH_EDITOR_SCULPT)
   info_cfg_option(WITH_GAMEENGINE_SECURITY)
   info_cfg_option(WITH_PLAYER)
   info_cfg_option(WITH_BULLET)

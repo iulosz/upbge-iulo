@@ -507,6 +507,20 @@ static wmOperatorStatus sculpt_mode_toggle_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static bool sculpt_mode_toggle_poll(bContext *C)
+{
+  if (!ED_operator_object_active_editable_mesh_from_view_layer(C)) {
+    return false;
+  }
+#ifndef WITH_EDITOR_SCULPT
+  /* Keep the operator available only to leave Sculpt Mode in older .blend files. */
+  const Object *ob = CTX_data_active_object(C);
+  return ob && (ob->mode & OB_MODE_SCULPT) != 0;
+#else
+  return true;
+#endif
+}
+
 static void SCULPT_OT_sculptmode_toggle(wmOperatorType *ot)
 {
   ot->name = "Sculpt Mode";
@@ -514,7 +528,7 @@ static void SCULPT_OT_sculptmode_toggle(wmOperatorType *ot)
   ot->description = "Toggle sculpt mode in 3D view";
 
   ot->exec = sculpt_mode_toggle_exec;
-  ot->poll = ED_operator_object_active_editable_mesh_from_view_layer;
+  ot->poll = sculpt_mode_toggle_poll;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
@@ -1416,8 +1430,10 @@ static void SCULPT_OT_mask_from_boundary(wmOperatorType *ot)
 
 void operatortypes_sculpt()
 {
-  WM_operatortype_append(SCULPT_OT_brush_stroke);
+  /* Required to exit Sculpt Mode in files saved with the feature enabled. */
   WM_operatortype_append(SCULPT_OT_sculptmode_toggle);
+#ifdef WITH_EDITOR_SCULPT
+  WM_operatortype_append(SCULPT_OT_brush_stroke);
   WM_operatortype_append(SCULPT_OT_set_persistent_base);
   WM_operatortype_append(dyntopo::SCULPT_OT_dynamic_topology_toggle);
   WM_operatortype_append(SCULPT_OT_optimize);
@@ -1454,6 +1470,7 @@ void operatortypes_sculpt()
   WM_operatortype_append(SCULPT_OT_paint_mask_extract);
   WM_operatortype_append(SCULPT_OT_face_set_extract);
   WM_operatortype_append(SCULPT_OT_paint_mask_slice);
+#endif /* WITH_EDITOR_SCULPT */
 }
 
 void keymap_sculpt(wmKeyConfig *keyconf)

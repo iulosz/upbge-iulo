@@ -2545,6 +2545,19 @@ classes = (
     VIEW3D_PT_tools_grease_pencil_paint_appearance,
 )
 
+if not bpy.app.build_options.editor_sculpt:
+    _mesh_sculpt_panels = {
+        VIEW3D_PT_sculpt_dyntopo,
+        VIEW3D_PT_sculpt_voxel_remesh,
+        VIEW3D_PT_sculpt_symmetry,
+        VIEW3D_PT_sculpt_symmetry_for_topbar,
+        VIEW3D_PT_sculpt_options,
+        VIEW3D_PT_sculpt_options_gravity,
+    }
+    classes = tuple(cls for cls in classes if cls not in _mesh_sculpt_panels)
+    del _mesh_sculpt_panels
+
+
 if __name__ == "__main__":  # only for live edit.
     from bpy.utils import register_class
     for cls in classes:
