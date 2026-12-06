@@ -62,8 +62,6 @@ _modules = [
     "properties_texture",
     "properties_world",
     "properties_collection",
-    "properties_strip",
-    "properties_strip_modifier",
     "generic_ui_list",
 
     # Generic Space Modules
@@ -84,7 +82,6 @@ _modules = [
     "space_outliner",
     "space_project",
     "space_properties",
-    "space_sequencer",
     "space_spreadsheet",
     "space_statusbar",
     "space_text",
@@ -103,6 +100,11 @@ import bpy
 
 if bpy.app.build_options.editor_clip:
     _modules.insert(_modules.index("space_console"), "space_clip")
+
+if bpy.app.build_options.editor_sequencer:
+    _modules.insert(_modules.index("generic_ui_list"), "properties_strip")
+    _modules.insert(_modules.index("generic_ui_list"), "properties_strip_modifier")
+    _modules.insert(_modules.index("space_console"), "space_sequencer")
 
 if bpy.app.build_options.freestyle:
     _modules.append("properties_freestyle")
