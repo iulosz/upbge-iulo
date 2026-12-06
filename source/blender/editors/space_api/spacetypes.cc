@@ -51,7 +51,9 @@
 #include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_sculpt.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_EDITOR_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 #include "ED_sound.hh"
 #include "ED_space_api.hh"
 #include "ED_transform.hh"
@@ -82,7 +84,9 @@ void ED_spacetypes_init()
   ED_spacetype_nla();
   ED_spacetype_script();
   ED_spacetype_text();
+#ifdef WITH_EDITOR_SEQUENCER
   vse::ED_spacetype_sequencer();
+#endif
   ED_spacetype_logic();
   ED_spacetype_console();
   ED_spacetype_userpref();
@@ -174,6 +178,9 @@ void ED_spacemacros_init()
   ED_operatormacros_file();
   ED_operatormacros_graph();
   ED_operatormacros_action();
+#ifdef WITH_EDITOR_SEQUENCER
+  vse::ED_operatormacros_sequencer();
+#endif
 #ifdef WITH_EDITOR_CLIP
   ED_operatormacros_clip();
 #endif
@@ -181,7 +188,6 @@ void ED_spacemacros_init()
   curves::operatormacros_curves();
   pointcloud::operatormacros_pointcloud();
   ED_operatormacros_mask();
-  vse::ED_operatormacros_sequencer();
   ED_operatormacros_paint();
   ED_operatormacros_grease_pencil();
   ED_operatormacros_nla();
