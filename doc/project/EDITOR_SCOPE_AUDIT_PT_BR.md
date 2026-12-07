@@ -310,8 +310,7 @@ O perfil herda as configurações de `blender_release.cmake` e aplica substitui�
 - `WITH_FREESTYLE=OFF`: remove o renderizador opcional de contornos Freestyle.
 - `WITH_HYDRA=OFF`: remove a integração opcional de render delegates Hydra. O suporte USD permanece.
 - `WITH_QUADRIFLOW=OFF`: remove o remesher QuadriFlow. O Remesh Modifier padrão permanece habilitado por `WITH_MOD_REMESH=ON`.
-- `WITH_CYCLES_OSL=OFF` e `WITH_CYCLES_PATH_GUIDING=OFF`: desativam dois recursos avançados opcionais do Cycles; o renderizador Cycles permanece habilitado.
-- Backends de renderização CUDA, OptiX, HIP e HIPRT ficam desligados no perfil local. oneAPI e seus binários permanecem habilitados para a GPU Intel Arc usada no ambiente de desenvolvimento.
+- Na versão inicial deste perfil, Cycles e seus backends eram apenas parcialmente desativados. Esse estado foi substituído pelo corte completo `WITH_CYCLES=OFF`, documentado na seção 12.
 
 ### Sistemas mantidos explicitamente
 
@@ -336,9 +335,9 @@ O comando usa um diretório de build próprio. A opção `release` original cont
 ### Limitações e validação pendente
 
 - O perfil Iulo é uma configuração reversível de build; nenhum diretório-fonte foi apagado.
-- O backend oneAPI é mantido para a GPU Intel Arc, mas a disponibilidade efetiva de renderização precisa ser confirmada com o driver e o executável gerado.
+- O backend oneAPI do Cycles também foi desativado; Eevee usa OpenGL/Vulkan, conforme o backend gráfico configurado e validado no build.
 - QuadriFlow, Freestyle, Hydra, OSL e Path Guiding deixam de estar disponíveis nessa build específica. Podem ser reativados editando as opções no perfil ou usando o perfil oficial.
-- Ainda não foi executada uma build Windows com esse novo perfil. A validação deve conferir o CMakeCache, compilar em Release e testar modelagem, materiais, Compositor, Cycles, UPBGE runtime, importação/exportação e simulação.
+- Ainda não foi executada uma build Windows com o perfil atualizado. A validação deve conferir o CMakeCache, compilar em Release e testar modelagem, materiais, Compositor, Eevee, UPBGE runtime, importação/exportação e simulação.
 
 **Status:** perfil e comando de build adicionados à branch. Build e testes reais pendentes.
 
