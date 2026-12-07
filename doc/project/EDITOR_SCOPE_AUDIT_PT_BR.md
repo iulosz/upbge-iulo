@@ -294,3 +294,50 @@ Verificações estáticas do lote devem confirmar:
 **Ainda pendente:** build Windows Release com a opção OFF e ON; testes C++/Python; abertura de arquivos `.blend` com Mesh Sculpt ativo; teste manual de todos os modos preservados.
 
 **Status:** implementação aplicada nesta branch; compilação e testes reais ainda não foram executados.
+
+
+## 11. Quarto lote — Perfil Release enxuto do UPBGE-Iulo
+
+**Novo perfil CMake:** `build_files/cmake/config/blender_iulo_release.cmake`  
+**Comando Windows:** `make.bat iulo 2026 x64`
+
+O perfil herda as configurações de `blender_release.cmake` e aplica substituições específicas do fork. O perfil oficial `release` permanece inalterado.
+
+### Componentes desativados no perfil Iulo
+
+- `WITH_LIBMV=OFF`: remove a implementação Libmv de tracking/reconstrução de câmera. O Clip Editor já está desativado na branch.
+- `WITH_OPENTIMELINEIO=OFF`: remove o suporte de intercâmbio OTIO. O editor Sequencer já está desativado.
+- `WITH_FREESTYLE=OFF`: remove o renderizador opcional de contornos Freestyle.
+- `WITH_HYDRA=OFF`: remove a integração opcional de render delegates Hydra. O suporte USD permanece.
+- `WITH_QUADRIFLOW=OFF`: remove o remesher QuadriFlow. O Remesh Modifier padrão permanece habilitado por `WITH_MOD_REMESH=ON`.
+- `WITH_CYCLES_OSL=OFF` e `WITH_CYCLES_PATH_GUIDING=OFF`: desativam dois recursos avançados opcionais do Cycles; o renderizador Cycles permanece habilitado.
+- Backends de renderização CUDA, OptiX, HIP e HIPRT ficam desligados no perfil local. oneAPI e seus binários permanecem habilitados para a GPU Intel Arc usada no ambiente de desenvolvimento.
+
+### Sistemas mantidos explicitamente
+
+- Blender, UPBGE Game Engine e Player.
+- Cycles, OpenImageDenoise e OpenSubdiv.
+- Jolt, Bullet, Audaspace e áudio.
+- VR/OpenXR.
+- Alembic, USD, MaterialX e importadores/exportadores OBJ, FBX, PLY e STL.
+- Fluid, Ocean, OpenVDB e Remesh Modifier.
+- Python e os sistemas centrais de modelagem, UV, pintura, animação, rigging, materiais, Shader Editor, Geometry Nodes e Compositor.
+
+### Uso
+
+A partir da raiz do repositório, em um terminal Windows:
+
+```bat
+make.bat iulo 2026 x64 builddir build_upbge_iulo_release
+```
+
+O comando usa um diretório de build próprio. A opção `release` original continua disponível sem alterações e mantém o perfil oficial completo.
+
+### Limitações e validação pendente
+
+- O perfil Iulo é uma configuração reversível de build; nenhum diretório-fonte foi apagado.
+- O backend oneAPI é mantido para a GPU Intel Arc, mas a disponibilidade efetiva de renderização precisa ser confirmada com o driver e o executável gerado.
+- QuadriFlow, Freestyle, Hydra, OSL e Path Guiding deixam de estar disponíveis nessa build específica. Podem ser reativados editando as opções no perfil ou usando o perfil oficial.
+- Ainda não foi executada uma build Windows com esse novo perfil. A validação deve conferir o CMakeCache, compilar em Release e testar modelagem, materiais, Compositor, Cycles, UPBGE runtime, importação/exportação e simulação.
+
+**Status:** perfil e comando de build adicionados à branch. Build e testes reais pendentes.
