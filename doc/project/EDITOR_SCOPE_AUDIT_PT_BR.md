@@ -316,7 +316,7 @@ O perfil herda as configurações de `blender_release.cmake` e aplica substitui�
 ### Sistemas mantidos explicitamente
 
 - Blender, UPBGE Game Engine e Player.
-- Cycles, OpenImageDenoise e OpenSubdiv.
+- Eevee, OpenImageDenoise e OpenSubdiv.
 - Jolt, Bullet, Audaspace e áudio.
 - VR/OpenXR.
 - Alembic, USD, MaterialX e importadores/exportadores OBJ, FBX, PLY e STL.
@@ -341,3 +341,51 @@ O comando usa um diretório de build próprio. A opção `release` original cont
 - Ainda não foi executada uma build Windows com esse novo perfil. A validação deve conferir o CMakeCache, compilar em Release e testar modelagem, materiais, Compositor, Cycles, UPBGE runtime, importação/exportação e simulação.
 
 **Status:** perfil e comando de build adicionados à branch. Build e testes reais pendentes.
+
+
+## 12. Quinto lote — Cycles fora do perfil Iulo e foco em Eevee
+
+**Perfil:** `blender_iulo_release.cmake`  
+**Opção:** `WITH_CYCLES=OFF`
+
+### Remoção do Cycles da build Iulo
+
+- O perfil Iulo agora define `WITH_CYCLES=OFF`; o perfil oficial `blender_release.cmake` não foi alterado.
+- Os subprojetos de Cycles em `intern/CMakeLists.txt` só são incluídos quando `WITH_CYCLES` está habilitado.
+- As integrações de Cycles no Render Editor, RNA, Python e Creator são condicionadas a `WITH_CYCLES` nos respectivos CMakeLists.
+- O perfil desativa explicitamente OSL, Path Guiding, CUDA, OptiX, HIP, HIPRT, oneAPI, Metal, o delegate Hydra de Cycles, o standalone e o precompute do Cycles.
+- OpenImageDenoise continua habilitado porque o nó Denoise do Compositor também pode depender dele; sua manutenção não implica manter Cycles.
+
+### Eevee preservado
+
+- O código de Eevee está listado diretamente em `source/blender/draw/CMakeLists.txt`, dentro do módulo `bf_draw`, sem depender da condição `WITH_CYCLES`.
+- O registro do motor Eevee continua com o identificador `BLENDER_EEVEE` em `source/blender/draw/engines/eevee/eevee_engine.cc`.
+- Shader Editor, sistemas de materiais, Geometry Nodes, Compositor, workbench e UPBGE permanecem fora do escopo desta remoção.
+
+### Consequência para a Intel Arc
+
+- Eevee renderiza pelo backend gráfico habilitado no build (OpenGL e/ou Vulkan); não utiliza o backend de computação oneAPI do Cycles.
+- O perfil não força mudança de backend gráfico nem presume que Vulkan esteja estável no driver instalado. Essa decisão deve ser tomada após teste local comparativo.
+- Desligar Cycles não prova, por si só, ganho de qualidade no Eevee; a qualidade deverá ser melhorada e medida por alterações específicas do pipeline.
+
+### Próxima fase: elevar a qualidade do Eevee
+
+A modernização será incremental, preservando uma baseline reproduzível. Os módulos prioritários são:
+
+1. **Sombras:** estabilidade temporal, bias, resolução e controle de custos em `eevee_shadow.cc` e shaders relacionados.
+2. **Reflexos e ray tracing:** precisão, espessura, escala de resolução, denoising e fallback em `eevee_raytrace.cc`.
+3. **Iluminação indireta:** probes, Fast GI e consistência de iluminação em `eevee_lightprobe.cc`, `eevee_pipeline.cc` e módulos relacionados.
+4. **Materiais:** fidelidade e estabilidade de closures PBR, transparência, transmissão e subsurface em `eevee_material.cc` e shaders.
+5. **Volumes e pós-processamento:** qualidade volumétrica, motion blur, depth of field e integração com o Compositor.
+
+Antes de cada mudança de qualidade, comparar cenas de referência e medir tempo de quadro, memória GPU e artefatos visuais na Intel Arc. Não aumentar amostras, resolução de sombras ou custo de ray tracing globalmente sem medir o impacto.
+
+### Validação pendente
+
+- Configurar um diretório limpo com `make.bat iulo 2026 x64`.
+- Confirmar `WITH_CYCLES:BOOL=OFF` e os backends Cycles OFF no CMakeCache.
+- Compilar e confirmar que Eevee continua disponível como `BLENDER_EEVEE`.
+- Testar material PBR, sombras, ray tracing, GI, volumes, Compositor, render final e UPBGE Player.
+- Comparar renderizações de referência antes de iniciar otimizações de qualidade.
+
+**Status:** Cycles foi desativado apenas no perfil Iulo. Eevee permanece no build. O trabalho de melhoria visual do Eevee ainda não foi implementado nem validado por renderizações reais.
