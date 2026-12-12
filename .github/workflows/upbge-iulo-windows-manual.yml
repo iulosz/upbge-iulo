@@ -1,0 +1,88 @@
+name: UPBGE-Iulo - Windows experimental manual
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upbge-iulo-windows-manual
+  cancel-in-progress: false
+
+jobs:
+  windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 330
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - name: Set up Git for long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - name: Check out experimental source branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/heads/cleanup/editor-scope-audit
+          path: src
+          persist-credentials: false
+
+      - name: Fetch source assets and pinned Windows libraries
+        working-directory: src
+        shell: pwsh
+        run: |
+          $lfs = Join-Path $env:RUNNER_TEMP 'upbge-iulo-lfs'
+          git -c "lfs.storage=$lfs" lfs pull --exclude="tests/**,doc/**"
+          if ($LASTEXITCODE -ne 0) { throw 'Source Git LFS download failed.' }
+
+          git submodule update --init --checkout --depth 1 -- lib/windows_x64
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Windows library checkout failed.' }
+          git -C lib/windows_x64 -c "lfs.storage=$lfs" lfs pull
+          if ($LASTEXITCODE -ne 0) { throw 'Windows library Git LFS download failed.' }
+
+          # Remove duplicate LFS objects from the job's temporary store.
+          if (Test-Path -LiteralPath $lfs) { Remove-Item -LiteralPath $lfs -Recurse -Force }
+          $sha = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not identify source commit.' }
+          "SOURCE_SHA=$sha" >> $env:GITHUB_ENV
+          "Source commit: $sha (cleanup/editor-scope-audit)" >> $env:GITHUB_STEP_SUMMARY
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+
+      - name: Find Visual Studio C++ toolchain
+        shell: pwsh
+        run: |
+          $root = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $vswhere = Join-Path $root 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'Visual Studio x64 C++ tools not found.' }
+          "VS_PATH=$vs" >> $env:GITHUB_ENV
+          cmake --version
+          if ($LASTEXITCODE -ne 0) { throw 'CMake is unavailable.' }
+          ninja --version
+
+      - name: Configure, build and install Iulo Release
+        shell: cmd
+        run: |
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -S src -B build -G Ninja -C src/build_files/cmake/config/blender_iulo_release.cmake -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=%GITHUB_WORKSPACE%/install" -DWITH_WINDOWS_RELEASE_PDB=OFF || exit /b 1
+          cmake --build build --parallel 2 || exit /b 1
+          cmake --install build || exit /b 1
+
+      - name: Validate installed build
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'install/blender.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'blender.exe missing from installation.' }
+          & $exe --background --factory-startup -noaudio --python-exit-code 1 --python-expr "import bpy; o=bpy.app.build_options; assert not (o.cycles or o.editor_clip or o.editor_sequencer or o.editor_sculpt); print('Iulo build options OK')"
+          if ($LASTEXITCODE -ne 0) { throw 'Background startup or build-options check failed.' }
+          "Source commit: $env:SOURCE_SHA" | Set-Content -Encoding utf8 install/UPBGE-Iulo-build.txt
+
+      - name: Upload portable Windows build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: upbge-iulo-windows-x64-experimental-${{ env.SOURCE_SHA }}
+          path: install/
+          if-no-files-found: error
+          retention-days: 14
