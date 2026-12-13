@@ -43,9 +43,6 @@ if(WITH_GAMEENGINE)
   add_subdirectory(moto)
 endif()
 
-if(WITH_CYCLES)
-  add_subdirectory(cycles)
-endif()
 
 if(WITH_BULLET)
   add_subdirectory(rigidbody)

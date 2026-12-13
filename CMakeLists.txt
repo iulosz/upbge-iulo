@@ -564,7 +564,7 @@ mark_as_advanced(WITH_SYSTEM_GFLAGS)
 mark_as_advanced(WITH_SYSTEM_GLOG)
 
 # Freestyle
-option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" ON)
+set(WITH_FREESTYLE OFF CACHE BOOL "Freestyle removed from UPBGE-Iulo" FORCE)
 
 # Jolt Physics
 option(WITH_JOLT "Enable the Jolt Physics library" ON)
@@ -666,16 +666,16 @@ option(WITH_EMBREE "Build Cycles with Embree support, and use Embree BVH in Blen
 
 
 # Cycles
-option(WITH_CYCLES "Enable Cycles Render Engine" ON)
+set(WITH_CYCLES OFF CACHE BOOL "Cycles removed from UPBGE-Iulo" FORCE)
 option(WITH_CYCLES_OSL "Build Cycles with OpenShadingLanguage support" ON)
 option(WITH_CYCLES_PATH_GUIDING "Build Cycles with path guiding support" ON)
 option(WITH_CYCLES_DEBUG "Build Cycles with options useful for debugging (e.g., MIS)" OFF)
 
-option(WITH_CYCLES_STANDALONE "Build Cycles standalone application" OFF)
+set(WITH_CYCLES_STANDALONE OFF CACHE BOOL "Removed" FORCE)
 option(WITH_CYCLES_STANDALONE_GUI "Build Cycles standalone with GUI" OFF)
 option(WITH_CYCLES_PRECOMPUTE "Build Cycles data precomputation tool" OFF)
 
-option(WITH_CYCLES_HYDRA_RENDER_DELEGATE "Build Cycles Hydra render delegate" OFF)
+set(WITH_CYCLES_HYDRA_RENDER_DELEGATE OFF CACHE BOOL "Removed" FORCE)
 
 option(WITH_CYCLES_PARALLEL_DEVICE_KERNEL_BUILD
        "Build Cycles kernels of different devices in parallel (faster, but uses more memory)" OFF)
@@ -2557,18 +2557,6 @@ if(WITH_BLENDER OR WITH_PLAYER)
   # source after intern and extern to gather all
   # internal and external library information first, for test linking
   add_subdirectory(source)
-elseif(WITH_CYCLES_STANDALONE OR WITH_CYCLES_HYDRA_RENDER_DELEGATE)
-  add_subdirectory(intern/guardedalloc)
-  add_subdirectory(intern/libc_compat)
-  add_subdirectory(intern/sky)
-
-  add_subdirectory(intern/cycles)
-  if(WITH_CUDA_DYNLOAD)
-    add_subdirectory(extern/cuew)
-  endif()
-  if(WITH_HIP_DYNLOAD)
-    add_subdirectory(extern/hipew)
-  endif()
 endif()
 
 

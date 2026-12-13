@@ -24,7 +24,7 @@ set(WITH_OPENSUBDIV              ON  CACHE BOOL "" FORCE)
 set(WITH_OPENIMAGEDENOISE        ON  CACHE BOOL "" FORCE)
 
 # Keep all editor exclusions already implemented in the project branch.
-set(WITH_EDITOR_CLIP             OFF CACHE BOOL "" FORCE)
+set(WITH_EDITOR_CLIP             ON  CACHE BOOL "" FORCE)
 set(WITH_EDITOR_SEQUENCER        OFF CACHE BOOL "" FORCE)
 set(WITH_EDITOR_SCULPT           OFF CACHE BOOL "" FORCE)
 

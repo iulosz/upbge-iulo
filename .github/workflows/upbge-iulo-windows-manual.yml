@@ -98,7 +98,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'blender.exe missing from installation.' }
           $check = 'import bpy; assert not bpy.app.build_options.cycles'
           if ($env:BUILD_PROFILE -eq 'iulo') {
-            $check += '; o=bpy.app.build_options; assert not (o.editor_clip or o.editor_sequencer or o.editor_sculpt)'
+            $check += '; o=bpy.app.build_options; assert o.editor_clip and not (o.editor_sequencer or o.editor_sculpt)'
           }
           & $exe --background --factory-startup -noaudio --python-exit-code 1 --python-expr $check
           if ($LASTEXITCODE -ne 0) { throw 'Background startup or build-options check failed.' }
