@@ -2123,10 +2123,33 @@ endif()
 # -----------------------------------------------------------------------------
 # Setup link libraries
 
-if(TARGET bf_editor_util)
-  list(APPEND LIB bf_editor_util bf_editor_space_clip bf_editor_space_sequencer)
-endif()
+# Some editor APIs are referenced indirectly by window-manager, RNA, graph,
+# mask and image code. Those references are not sufficient to make all of the
+# corresponding static archive members available on the MSVC final link.
+# Keep their implementations linked while editor registration remains disabled.
+set(_iulo_required_editor_libs
+  bf_editor_util
+  bf_editor_space_clip
+  bf_editor_space_sequencer
+)
+foreach(_editor_lib IN LISTS _iulo_required_editor_libs)
+  if(NOT TARGET ${_editor_lib})
+    message(FATAL_ERROR "UPBGE-Iulo requires shared editor library: ${_editor_lib}")
+  endif()
+  list(APPEND LIB ${_editor_lib})
+endforeach()
 target_link_libraries(blender PRIVATE ${LIB})
+
+# MSVC normally extracts archive members only when needed. Loading the three
+# shared-API archives explicitly avoids unresolved references that were left
+# after excluding Clip and Sequencer editor registrations (LNK1120 / 112).
+# This is a Windows link-safety measure, not an editor feature toggle.
+if(MSVC)
+  foreach(_editor_lib IN LISTS _iulo_required_editor_libs)
+    target_link_options(blender PRIVATE "/WHOLEARCHIVE:$<TARGET_FILE:${_editor_lib}>")
+  endforeach()
+endif()
+unset(_iulo_required_editor_libs)
 unset(LIB)
 
 setup_platform_linker_flags(blender)
