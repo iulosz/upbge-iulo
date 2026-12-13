@@ -2123,6 +2123,9 @@ endif()
 # -----------------------------------------------------------------------------
 # Setup link libraries
 
+if(TARGET bf_editor_util)
+  list(APPEND LIB bf_editor_util bf_editor_space_clip bf_editor_space_sequencer)
+endif()
 target_link_libraries(blender PRIVATE ${LIB})
 unset(LIB)
 
