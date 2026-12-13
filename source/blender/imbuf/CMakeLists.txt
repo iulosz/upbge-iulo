@@ -101,15 +101,7 @@ if(WITH_IMAGE_OPENJPEG)
   )
 endif()
 
-if(WITH_IMAGE_CINEON)
-  list(APPEND SRC
-    intern/format_dpx.cc
-  )
-  list(APPEND LIB
-    bf_imbuf_cineon
-  )
-  add_definitions(-DWITH_IMAGE_CINEON)
-endif()
+
 
 if(WITH_IMAGE_WEBP)
   list(APPEND SRC
