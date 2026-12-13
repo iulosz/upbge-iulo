@@ -21,6 +21,18 @@ set(INC_SYS
 
 set(SRC
   libmv-capi.h
+  intern/autotrack.h
+  intern/camera_intrinsics.h
+  intern/detector.h
+  intern/frame_accessor.h
+  intern/homography.h
+  intern/image.h
+  intern/logging.h
+  intern/reconstruction.h
+  intern/region.h
+  intern/track_region.h
+  intern/tracks.h
+  intern/tracksN.h
 )
 
 set(LIB
