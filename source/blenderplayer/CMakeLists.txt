@@ -496,7 +496,25 @@ endif()
 # Setup link libraries
 
 add_dependencies(blenderplayer makesdna)
+
+# The player references shared editor helpers through window-manager,
+# scripting, mask and scene code even when the corresponding editors are
+# not registered. Keep these implementation libraries in both executable
+# link graphs; disabling UI registration alone is not a safe removal.
+set(_iulo_required_editor_libs
+  bf_editor_util
+  bf_editor_space_clip
+  bf_editor_space_sequencer
+)
+foreach(_editor_lib IN LISTS _iulo_required_editor_libs)
+  if(NOT TARGET ${_editor_lib})
+    message(FATAL_ERROR "UPBGE-Iulo player requires shared editor library: ${_editor_lib}")
+  endif()
+  list(APPEND LIB ${_editor_lib})
+endforeach()
+
 target_link_libraries(blenderplayer PRIVATE ${LIB})
+unset(_iulo_required_editor_libs)
 unset(LIB)
 
 setup_platform_linker_flags(blenderplayer)
