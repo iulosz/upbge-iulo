@@ -1,15 +1,15 @@
 name: UPBGE-Iulo - Windows experimental manual
 
-run-name: Windows experimental / ${{ inputs.source_branch }}
+run-name: Windows experimental / ${{ inputs.source_branch || github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
       source_branch:
-        description: 'Branch do código a compilar (nome sem refs/heads/)'
-        required: true
+        description: 'Branch do código (vazio = branch selecionada no workflow)'
+        required: false
         type: string
-        default: cleanup/editor-scope-audit
+        default: ''
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 330
     env:
-      SOURCE_BRANCH: ${{ inputs.source_branch }}
+      SOURCE_BRANCH: ${{ inputs.source_branch || github.ref_name }}
       GIT_TERMINAL_PROMPT: '0'
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
@@ -34,7 +34,7 @@ jobs:
       - name: Check out selected source branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: refs/heads/${{ inputs.source_branch }}
+          ref: refs/heads/${{ inputs.source_branch || github.ref_name }}
           path: src
           persist-credentials: false
 
@@ -53,6 +53,8 @@ jobs:
 
           # Remove duplicate LFS objects from the job's temporary store.
           if (Test-Path -LiteralPath $lfs) { Remove-Item -LiteralPath $lfs -Recurse -Force }
+          $actualBranch = git branch --show-current
+          if ($actualBranch -ne $env:SOURCE_BRANCH) { throw "Wrong source branch: expected $env:SOURCE_BRANCH, got $actualBranch" }
           $sha = git rev-parse HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Could not identify source commit.' }
           "SOURCE_SHA=$sha" >> $env:GITHUB_ENV
@@ -82,6 +84,10 @@ jobs:
           set "PROFILE_ARGS=-DWITH_CYCLES=OFF"
           if "%BUILD_PROFILE%"=="iulo" set "PROFILE_ARGS=-C src/build_files/cmake/config/blender_iulo_release.cmake"
           cmake -S src -B build -G Ninja %PROFILE_ARGS% -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=%GITHUB_WORKSPACE%/install" -DWITH_WINDOWS_RELEASE_PDB=OFF || exit /b 1
+          ninja -C build -t targets all > build\targets.txt || exit /b 1
+          findstr /L /C:"bf_editor_util.lib" build\targets.txt >nul || exit /b 1
+          findstr /L /C:"bf_editor_space_clip.lib" build\targets.txt >nul || exit /b 1
+          findstr /L /C:"bf_editor_space_sequencer.lib" build\targets.txt >nul || exit /b 1
           cmake --build build --parallel 2 || exit /b 1
           cmake --install build || exit /b 1
 
