@@ -67,6 +67,7 @@ wmOperatorStatus ED_grease_pencil_join_objects_exec(bContext *C, wmOperator *op)
 
 void ED_operatortypes_grease_pencil();
 void ED_operatortypes_grease_pencil_draw();
+void ED_operatortypes_grease_pencil_brush_modes();
 void ED_operatortypes_grease_pencil_frames();
 void ED_operatortypes_grease_pencil_layers();
 void ED_operatortypes_grease_pencil_select();

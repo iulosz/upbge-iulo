@@ -13,7 +13,7 @@
 
 #include "ED_grease_pencil.hh"
 
-#include "../paint_intern.hh"
+#include "ED_paint_stroke.hh"
 
 namespace blender {
 
@@ -230,29 +230,34 @@ class GreasePencilStrokeOperationCommon : public GreasePencilStrokeOperation {
 std::unique_ptr<GreasePencilStrokeOperation> new_paint_operation(bool do_fill_guides = false);
 std::unique_ptr<GreasePencilStrokeOperation> new_erase_operation(bool temp_eraser = false);
 std::unique_ptr<GreasePencilStrokeOperation> new_tint_operation(bool temp_eraser = false);
-std::unique_ptr<GreasePencilStrokeOperation> new_weight_paint_draw_operation(
-    const BrushStrokeMode &stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_weight_paint_blur_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_weight_paint_average_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_weight_paint_smear_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_smooth_operation(BrushStrokeMode stroke_mode,
-                                                                  bool temp_smooth = false);
-std::unique_ptr<GreasePencilStrokeOperation> new_thickness_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_strength_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_randomize_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_grab_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_push_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_pinch_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_twist_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_clone_operation(BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_vertex_average_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_vertex_blur_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_vertex_paint_operation(
-    BrushStrokeMode stroke_mode);
-std::unique_ptr<GreasePencilStrokeOperation> new_vertex_replace_operation();
-std::unique_ptr<GreasePencilStrokeOperation> new_vertex_smear_operation();
 
 }  // namespace greasepencil
+
+/** Creates the operation that handles a stroke, on its first step. */
+using StrokeOperationFactory = std::unique_ptr<GreasePencilStrokeOperation> (*)(bContext &C,
+                                                                                wmOperator *op);
+
+/** Glue between the generic paint stroke and a #GreasePencilStrokeOperation. */
+struct GreasePencilPaintStroke final : public PaintStroke {
+  GreasePencilPaintStroke(bContext *C,
+                          wmOperator *op,
+                          const wmEvent *event,
+                          PaintMode mode,
+                          StrokeOperationFactory factory)
+      : PaintStroke(C, op, event, mode), factory_(factory)
+  {
+  }
+
+  std::optional<float3> get_location(float2 mouse, bool force_original) override;
+  bool test_start(wmOperator *op, float2 mouse) override;
+  void update_step(wmOperator *op, const StrokeStep &stroke_step) override;
+  void redraw(bool final) override;
+  bool test_cancel() override;
+  void done(bool is_cancel, bool stroke_started) override;
+
+ private:
+  StrokeOperationFactory factory_;
+};
 
 }  // namespace ed::sculpt_paint
 

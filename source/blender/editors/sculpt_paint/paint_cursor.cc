@@ -5,7 +5,7 @@
 /** \file
  * \ingroup edsculpt
  */
-#include "paint_cursor.hh"
+#include "ED_paint_cursor.hh"
 
 #include <algorithm>
 

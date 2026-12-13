@@ -14,7 +14,7 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_paint.hh"
 
-#include "grease_pencil_intern.hh"
+#include "brush_mode_intern.hh"
 
 namespace blender::ed::sculpt_paint::greasepencil {
 

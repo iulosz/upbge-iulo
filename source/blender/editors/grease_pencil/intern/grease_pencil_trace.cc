@@ -41,7 +41,7 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
-#include "trace_util.hh"
+#include "grease_pencil_trace_util.hh"
 
 namespace blender {
 

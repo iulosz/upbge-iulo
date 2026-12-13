@@ -33,6 +33,7 @@
 #include "BKE_paint_types.hh"
 #include "BKE_report.hh"
 
+#include "ED_grease_pencil.hh"
 #include "ED_image.hh"
 #include "ED_paint.hh"
 #include "ED_screen.hh"
@@ -598,6 +599,8 @@ void ED_operatortypes_paint()
   WM_operatortype_append(PAINT_OT_weight_gradient);
   WM_operatortype_append(PAINT_OT_weight_sample);
   WM_operatortype_append(PAINT_OT_weight_sample_group);
+
+  ED_operatortypes_grease_pencil_brush_modes();
 
   /* vertex selection */
   WM_operatortype_append(PAINT_OT_vert_select_all);

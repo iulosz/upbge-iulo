@@ -65,7 +65,6 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-#include "../paint_intern.hh"
 #include "grease_pencil_intern.hh"
 #include "wm_event_types.hh"
 
@@ -81,33 +80,18 @@ namespace ed::sculpt_paint {
 /** \name Common Paint Operator Functions
  * \{ */
 
-struct GreasePencilPaintStroke final : public PaintStroke {
-  GreasePencilPaintStroke(bContext *C, wmOperator *op, const wmEvent *event, PaintMode mode)
-      : PaintStroke(C, op, event, mode)
-  {
-  }
-
-  std::optional<float3> get_location(float2 mouse, bool force_original) override;
-  bool test_start(wmOperator *op, float2 mouse) override;
-  void update_step(wmOperator *op, const StrokeStep &stroke_step) override;
-  void redraw(bool final) override;
-  bool test_cancel() override;
-  void done(bool is_cancel, bool stroke_started) override;
-};
-
 std::optional<float3> GreasePencilPaintStroke::get_location(const float2 mouse,
                                                             bool /*force_original*/)
 {
   return float3(mouse.x, mouse.y, 0);
 }
 
-static std::unique_ptr<GreasePencilStrokeOperation> get_stroke_operation(bContext &C,
+static std::unique_ptr<GreasePencilStrokeOperation> get_draw_operation(bContext &C,
                                                                          wmOperator *op)
 {
   const Paint *paint = BKE_paint_get_active_from_context(&C);
   const Brush &brush = *BKE_paint_brush_for_read(paint);
   const PaintMode mode = BKE_paintmode_get_active_from_context(&C);
-  const auto stroke_mode = RNA_enum_get<BrushStrokeMode>(op->ptr, "mode");
   const auto brush_switch_mode = RNA_enum_get<BrushSwitchMode>(op->ptr, "brush_toggle");
 
   if (mode == PaintMode::GPencil) {
@@ -131,62 +115,6 @@ static std::unique_ptr<GreasePencilStrokeOperation> get_stroke_operation(bContex
         return greasepencil::new_tint_operation(brush_switch_mode == BrushSwitchMode::Erase);
     }
   }
-  else if (mode == PaintMode::SculptGPencil) {
-
-    if (brush_switch_mode == BrushSwitchMode::Smooth) {
-      return greasepencil::new_smooth_operation(stroke_mode, true);
-    }
-    switch (eBrushGPSculptType(brush.gpencil_sculpt_brush_type)) {
-      case GPSCULPT_BRUSH_TYPE_SMOOTH:
-        return greasepencil::new_smooth_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_THICKNESS:
-        return greasepencil::new_thickness_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_STRENGTH:
-        return greasepencil::new_strength_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_GRAB:
-        return greasepencil::new_grab_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_PUSH:
-        return greasepencil::new_push_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_TWIST:
-        return greasepencil::new_twist_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_PINCH:
-        return greasepencil::new_pinch_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_RANDOMIZE:
-        return greasepencil::new_randomize_operation(stroke_mode);
-      case GPSCULPT_BRUSH_TYPE_CLONE:
-        return greasepencil::new_clone_operation(stroke_mode);
-    }
-  }
-  else if (mode == PaintMode::WeightGPencil) {
-    switch (eBrushGPWeightType(brush.gpencil_weight_brush_type)) {
-      case GPWEIGHT_BRUSH_TYPE_DRAW:
-        return greasepencil::new_weight_paint_draw_operation(stroke_mode);
-      case GPWEIGHT_BRUSH_TYPE_BLUR:
-        return greasepencil::new_weight_paint_blur_operation();
-      case GPWEIGHT_BRUSH_TYPE_AVERAGE:
-        return greasepencil::new_weight_paint_average_operation();
-      case GPWEIGHT_BRUSH_TYPE_SMEAR:
-        return greasepencil::new_weight_paint_smear_operation();
-    }
-  }
-  else if (mode == PaintMode::VertexGPencil) {
-    switch (eBrushGPVertexType(brush.gpencil_vertex_brush_type)) {
-      case GPVERTEX_BRUSH_TYPE_DRAW:
-        return greasepencil::new_vertex_paint_operation(stroke_mode);
-      case GPVERTEX_BRUSH_TYPE_BLUR:
-        return greasepencil::new_vertex_blur_operation();
-      case GPVERTEX_BRUSH_TYPE_AVERAGE:
-        return greasepencil::new_vertex_average_operation();
-      case GPVERTEX_BRUSH_TYPE_SMEAR:
-        return greasepencil::new_vertex_smear_operation();
-      case GPVERTEX_BRUSH_TYPE_REPLACE:
-        return greasepencil::new_vertex_replace_operation();
-      case GPVERTEX_BRUSH_TYPE_TINT:
-        /* Unused. */
-        BLI_assert_unreachable();
-        return nullptr;
-    }
-  }
   return nullptr;
 }
 
@@ -205,8 +133,7 @@ void GreasePencilPaintStroke::update_step(wmOperator *op, const StrokeStep &stro
   sample.pressure = stroke_step.pressure;
 
   if (!operation) {
-    std::unique_ptr<GreasePencilStrokeOperation> new_operation = get_stroke_operation(
-        *this->evil_C, op);
+    std::unique_ptr<GreasePencilStrokeOperation> new_operation = factory_(*this->evil_C, op);
     BLI_assert(new_operation != nullptr);
     new_operation->on_stroke_begin(*this->evil_C, sample);
     mode_data_ = std::move(new_operation);
@@ -283,7 +210,7 @@ static wmOperatorStatus grease_pencil_brush_stroke_exec(bContext *C, wmOperator 
     return OPERATOR_CANCELLED;
   }
   GreasePencilPaintStroke *stroke = MEM_new<GreasePencilPaintStroke>(
-      __func__, C, op, nullptr, PaintMode::GPencil);
+      __func__, C, op, nullptr, PaintMode::GPencil, get_draw_operation);
   op->customdata = stroke;
 
   const wmOperatorStatus retval = stroke->exec(C, op);
@@ -309,7 +236,7 @@ static wmOperatorStatus grease_pencil_brush_stroke_invoke(bContext *C,
   }
 
   GreasePencilPaintStroke *stroke = MEM_new<GreasePencilPaintStroke>(
-      __func__, C, op, event, PaintMode::GPencil);
+      __func__, C, op, event, PaintMode::GPencil, get_draw_operation);
   op->customdata = stroke;
 
   const wmOperatorStatus retval = op->type->modal(C, op, event);
@@ -359,329 +286,6 @@ static void GREASE_PENCIL_OT_brush_stroke(wmOperatorType *ot)
   /* No #OPTYPE_REGISTER: interactive strokes don't record their samples, so redo and repeat
    * would run #exec with an empty stroke. */
   ot->flag = OPTYPE_UNDO;
-
-  paint_stroke_operator_properties(ot);
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Sculpt Operator
- * \{ */
-
-static bool grease_pencil_sculpt_paint_poll(bContext *C)
-{
-  if (!ed::greasepencil::grease_pencil_sculpting_poll(C)) {
-    return false;
-  }
-  if (!WM_toolsystem_active_tool_is_brush(C)) {
-    return false;
-  }
-  return true;
-}
-
-static wmOperatorStatus grease_pencil_sculpt_paint_invoke(bContext *C,
-                                                          wmOperator *op,
-                                                          const wmEvent *event)
-{
-  const Scene *scene = CTX_data_scene(C);
-  const Object *object = CTX_data_active_object(C);
-  if (!object || object->type != OB_GREASE_PENCIL) {
-    return OPERATOR_CANCELLED;
-  }
-
-  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  if (!ed::greasepencil::has_editable_layer(grease_pencil)) {
-    BKE_report(op->reports, RPT_ERROR, "No editable Grease Pencil layer");
-    return OPERATOR_CANCELLED;
-  }
-
-  const Paint *paint = BKE_paint_get_active_from_context(C);
-  const Brush *brush = BKE_paint_brush_for_read(paint);
-  if (brush == nullptr) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* Ensure a drawing at the current keyframe. */
-  bool inserted_keyframe = false;
-  /* For the sculpt tools, we don't want the auto-key to create an empty keyframe, so we duplicate
-   * the previous key. */
-  const bool use_duplicate_previous_key = true;
-  for (bke::greasepencil::Layer *layer : grease_pencil.layers_for_write()) {
-    if (layer->is_editable() &&
-        ed::greasepencil::ensure_active_keyframe(
-            *scene, grease_pencil, *layer, use_duplicate_previous_key, inserted_keyframe))
-    {
-      inserted_keyframe = true;
-    }
-  }
-  if (!inserted_keyframe) {
-    BKE_report(op->reports, RPT_ERROR, "No Grease Pencil frame to draw on");
-    return OPERATOR_CANCELLED;
-  }
-  WM_event_add_notifier(C, NC_GPENCIL | NA_EDITED, nullptr);
-
-  GreasePencilPaintStroke *stroke = MEM_new<GreasePencilPaintStroke>(
-      __func__, C, op, event, PaintMode::SculptGPencil);
-  op->customdata = stroke;
-
-  const wmOperatorStatus retval = op->type->modal(C, op, event);
-  OPERATOR_RETVAL_CHECK(retval);
-
-  if (retval == OPERATOR_FINISHED) {
-    GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-    if (stroke) {
-      MEM_delete(stroke);
-    }
-    return OPERATOR_FINISHED;
-  }
-
-  WM_event_add_modal_handler(C, op);
-  return OPERATOR_RUNNING_MODAL;
-}
-
-static wmOperatorStatus grease_pencil_sculpt_paint_modal(bContext *C,
-                                                         wmOperator *op,
-                                                         const wmEvent *event)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  const wmOperatorStatus retval = stroke->modal(C, op, event);
-
-  if (ELEM(retval, OPERATOR_FINISHED, OPERATOR_CANCELLED)) {
-    MEM_delete(stroke);
-    op->customdata = nullptr;
-  }
-
-  return retval;
-}
-
-static void grease_pencil_sculpt_paint_cancel(bContext *C, wmOperator *op)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  stroke->cancel(C);
-}
-
-static void GREASE_PENCIL_OT_sculpt_paint(wmOperatorType *ot)
-{
-  ot->name = "Grease Pencil Sculpt";
-  ot->idname = "GREASE_PENCIL_OT_sculpt_paint";
-  ot->description = "Sculpt strokes in the active Grease Pencil object";
-
-  ot->poll = grease_pencil_sculpt_paint_poll;
-  ot->invoke = grease_pencil_sculpt_paint_invoke;
-  ot->modal = grease_pencil_sculpt_paint_modal;
-  ot->cancel = grease_pencil_sculpt_paint_cancel;
-
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-
-  paint_stroke_operator_properties(ot);
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Weight Brush Stroke Operator
- * \{ */
-
-static bool grease_pencil_weight_brush_stroke_poll(bContext *C)
-{
-  if (!ed::greasepencil::grease_pencil_weight_painting_poll(C)) {
-    return false;
-  }
-  if (!WM_toolsystem_active_tool_is_brush(C)) {
-    return false;
-  }
-  return true;
-}
-
-static wmOperatorStatus grease_pencil_weight_brush_stroke_invoke(bContext *C,
-                                                                 wmOperator *op,
-                                                                 const wmEvent *event)
-{
-  const Scene *scene = CTX_data_scene(C);
-  const Object *object = CTX_data_active_object(C);
-  if (!object || object->type != OB_GREASE_PENCIL) {
-    return OPERATOR_CANCELLED;
-  }
-
-  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  const Paint *paint = BKE_paint_get_active_from_context(C);
-  const Brush *brush = BKE_paint_brush_for_read(paint);
-  if (brush == nullptr) {
-    return OPERATOR_CANCELLED;
-  }
-
-  const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
-      ed::greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
-  if (drawings.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No Grease Pencil frame to draw weight on");
-    return OPERATOR_CANCELLED;
-  }
-
-  const int active_defgroup_nr = BKE_object_defgroup_active_index_get(object) - 1;
-  if (active_defgroup_nr >= 0 && BKE_object_defgroup_active_is_locked(object)) {
-    BKE_report(op->reports, RPT_WARNING, "Active group is locked, aborting");
-    return OPERATOR_CANCELLED;
-  }
-
-  GreasePencilPaintStroke *stroke = MEM_new<GreasePencilPaintStroke>(
-      __func__, C, op, event, PaintMode::WeightGPencil);
-  op->customdata = stroke;
-
-  const wmOperatorStatus retval = op->type->modal(C, op, event);
-  OPERATOR_RETVAL_CHECK(retval);
-
-  if (retval == OPERATOR_FINISHED) {
-    MEM_delete(stroke);
-    return OPERATOR_FINISHED;
-  }
-
-  WM_event_add_modal_handler(C, op);
-  return OPERATOR_RUNNING_MODAL;
-}
-
-static wmOperatorStatus grease_pencil_weight_brush_stroke_modal(bContext *C,
-                                                                wmOperator *op,
-                                                                const wmEvent *event)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  const wmOperatorStatus retval = stroke->modal(C, op, event);
-
-  if (ELEM(retval, OPERATOR_FINISHED, OPERATOR_CANCELLED)) {
-    MEM_delete(stroke);
-  }
-
-  return retval;
-}
-
-static void grease_pencil_weight_brush_stroke_cancel(bContext *C, wmOperator *op)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  stroke->cancel(C);
-}
-
-static void GREASE_PENCIL_OT_weight_brush_stroke(wmOperatorType *ot)
-{
-  ot->name = "Grease Pencil Paint Weight";
-  ot->idname = "GREASE_PENCIL_OT_weight_brush_stroke";
-  ot->description = "Draw weight on stroke points in the active Grease Pencil object";
-
-  ot->poll = grease_pencil_weight_brush_stroke_poll;
-  ot->invoke = grease_pencil_weight_brush_stroke_invoke;
-  ot->modal = grease_pencil_weight_brush_stroke_modal;
-  ot->cancel = grease_pencil_weight_brush_stroke_cancel;
-
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-
-  paint_stroke_operator_properties(ot);
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Vertex Brush Stroke Operator
- * \{ */
-
-static bool grease_pencil_vertex_brush_stroke_poll(bContext *C)
-{
-  if (!ed::greasepencil::grease_pencil_vertex_painting_poll(C)) {
-    return false;
-  }
-  if (!WM_toolsystem_active_tool_is_brush(C)) {
-    return false;
-  }
-  return true;
-}
-
-static wmOperatorStatus grease_pencil_vertex_brush_stroke_invoke(bContext *C,
-                                                                 wmOperator *op,
-                                                                 const wmEvent *event)
-{
-  const Scene *scene = CTX_data_scene(C);
-  const Object *object = CTX_data_active_object(C);
-  if (!object || object->type != OB_GREASE_PENCIL) {
-    return OPERATOR_CANCELLED;
-  }
-
-  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  if (!ed::greasepencil::has_editable_layer(grease_pencil)) {
-    BKE_report(op->reports, RPT_ERROR, "No editable Grease Pencil layer");
-    return OPERATOR_CANCELLED;
-  }
-
-  const Paint *paint = BKE_paint_get_active_from_context(C);
-  const Brush *brush = BKE_paint_brush_for_read(paint);
-  if (brush == nullptr) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* Ensure a drawing at the current keyframe. */
-  bool inserted_keyframe = false;
-  /* For the vertex paint tools, we don't want the auto-key to create an empty keyframe, so we
-   * duplicate the previous key. */
-  const bool use_duplicate_previous_key = true;
-  for (bke::greasepencil::Layer *layer : grease_pencil.layers_for_write()) {
-    if (layer->is_editable() &&
-        ed::greasepencil::ensure_active_keyframe(
-            *scene, grease_pencil, *layer, use_duplicate_previous_key, inserted_keyframe))
-    {
-      inserted_keyframe = true;
-    }
-  }
-  if (!inserted_keyframe) {
-    BKE_report(op->reports, RPT_ERROR, "No Grease Pencil frame to draw on");
-    return OPERATOR_CANCELLED;
-  }
-  WM_event_add_notifier(C, NC_GPENCIL | NA_EDITED, nullptr);
-
-  GreasePencilPaintStroke *stroke = MEM_new<GreasePencilPaintStroke>(
-      __func__, C, op, event, PaintMode::VertexGPencil);
-  op->customdata = stroke;
-
-  const wmOperatorStatus retval = op->type->modal(C, op, event);
-  OPERATOR_RETVAL_CHECK(retval);
-
-  if (retval == OPERATOR_FINISHED) {
-    MEM_delete(stroke);
-    return OPERATOR_FINISHED;
-  }
-
-  WM_event_add_modal_handler(C, op);
-  return OPERATOR_RUNNING_MODAL;
-}
-
-static wmOperatorStatus grease_pencil_vertex_brush_stroke_modal(bContext *C,
-                                                                wmOperator *op,
-                                                                const wmEvent *event)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  const wmOperatorStatus retval = stroke->modal(C, op, event);
-
-  if (ELEM(retval, OPERATOR_FINISHED, OPERATOR_CANCELLED)) {
-    MEM_delete(stroke);
-  }
-
-  return retval;
-}
-
-static void grease_pencil_vertex_brush_stroke_cancel(bContext *C, wmOperator *op)
-{
-  GreasePencilPaintStroke *stroke = static_cast<GreasePencilPaintStroke *>(op->customdata);
-  stroke->cancel(C);
-}
-
-static void GREASE_PENCIL_OT_vertex_brush_stroke(wmOperatorType *ot)
-{
-  ot->name = "Grease Pencil Paint Vertex";
-  ot->idname = "GREASE_PENCIL_OT_vertex_brush_stroke";
-  ot->description = "Draw on vertex colors in the active Grease Pencil object";
-
-  ot->poll = grease_pencil_vertex_brush_stroke_poll;
-  ot->invoke = grease_pencil_vertex_brush_stroke_invoke;
-  ot->modal = grease_pencil_vertex_brush_stroke_modal;
-  ot->cancel = grease_pencil_vertex_brush_stroke_cancel;
-
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   paint_stroke_operator_properties(ot);
 }
@@ -2423,9 +2027,6 @@ void ED_operatortypes_grease_pencil_draw()
 {
   using namespace blender::ed::sculpt_paint;
   WM_operatortype_append(GREASE_PENCIL_OT_brush_stroke);
-  WM_operatortype_append(GREASE_PENCIL_OT_sculpt_paint);
-  WM_operatortype_append(GREASE_PENCIL_OT_weight_brush_stroke);
-  WM_operatortype_append(GREASE_PENCIL_OT_vertex_brush_stroke);
   WM_operatortype_append(GREASE_PENCIL_OT_fill);
   WM_operatortype_append(GREASE_PENCIL_OT_erase_lasso);
   WM_operatortype_append(GREASE_PENCIL_OT_erase_box);

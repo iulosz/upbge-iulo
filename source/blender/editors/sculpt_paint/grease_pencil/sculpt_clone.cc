@@ -17,7 +17,7 @@
 #include "WM_types.hh"
 
 #include "../paint_intern.hh"
-#include "grease_pencil_intern.hh"
+#include "brush_mode_intern.hh"
 
 #include <numeric>
 

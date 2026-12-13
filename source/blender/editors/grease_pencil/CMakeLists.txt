@@ -7,7 +7,6 @@ set(INC
   ../../makesrna
   ../curves
   ../../../../extern/curve_fit_nd
-  ../sculpt_paint
   ../../modifiers/intern/lineart
   # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
@@ -22,6 +21,16 @@ set(SRC
   intern/grease_pencil_boolean.cc
   intern/grease_pencil_carver.cc
   intern/grease_pencil_edit.cc
+  intern/grease_pencil_draw.cc
+  intern/grease_pencil_draw_cursor.cc
+  intern/grease_pencil_draw_ops.cc
+  intern/grease_pencil_erase.cc
+  intern/grease_pencil_fill.cc
+  intern/grease_pencil_interpolate.cc
+  intern/grease_pencil_paint_common.cc
+  intern/grease_pencil_tint.cc
+  intern/grease_pencil_trace.cc
+  intern/grease_pencil_trace_util.cc
   intern/grease_pencil_frames.cc
   intern/grease_pencil_geom.cc
   intern/grease_pencil_image_render.cc
@@ -43,7 +52,9 @@ set(SRC
   intern/grease_pencil_vertex_paint.cc
   intern/grease_pencil_weight_paint.cc
 
+  intern/grease_pencil_intern.hh
   intern/grease_pencil_segments_intern.hh
+  intern/grease_pencil_trace_util.hh
 )
 
 set(LIB
@@ -62,6 +73,10 @@ set(LIB
   PRIVATE bf::intern::clog
   PRIVATE bf::windowmanager
   PRIVATE bf::extern::curve_fit_nd
+  PRIVATE bf::nodes
+  PRIVATE bf::render
+  PRIVATE bf::draw
+  PRIVATE bf::dependencies::optional::potrace
 )
 
 blender_add_lib(bf_editor_grease_pencil "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

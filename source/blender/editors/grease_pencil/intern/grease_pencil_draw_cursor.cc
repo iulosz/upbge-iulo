@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "editors/sculpt_paint/paint_cursor.hh"
+#include "ED_paint_cursor.hh"
 
 #include "DNA_grease_pencil_types.h"
 

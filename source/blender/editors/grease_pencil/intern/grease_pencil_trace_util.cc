@@ -16,7 +16,7 @@
 #  include "potracelib.h"
 #endif
 
-#include "trace_util.hh"
+#include "grease_pencil_trace_util.hh"
 
 namespace blender::ed::image_trace {
 

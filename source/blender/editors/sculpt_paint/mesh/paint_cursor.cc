@@ -6,7 +6,7 @@
  * \ingroup edsculpt
  */
 
-#include "editors/sculpt_paint/paint_cursor.hh"
+#include "ED_paint_cursor.hh"
 
 #include "DNA_mesh_types.h"
 

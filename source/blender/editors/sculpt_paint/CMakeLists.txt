@@ -46,13 +46,7 @@ set(SRC
   curves/sculpt_smooth.cc
   curves/sculpt_snake_hook.cc
 
-  grease_pencil/draw_ops.cc
-  grease_pencil/erase.cc
-  grease_pencil/fill.cc
-  grease_pencil/interpolate.cc
-  grease_pencil/paint.cc
-  grease_pencil/paint_common.cc
-  grease_pencil/paint_cursor.cc
+  grease_pencil/brush_mode_ops.cc
   grease_pencil/sculpt_clone.cc
   grease_pencil/sculpt_grab.cc
   grease_pencil/sculpt_pinch.cc
@@ -62,9 +56,6 @@ set(SRC
   grease_pencil/sculpt_strength.cc
   grease_pencil/sculpt_thickness.cc
   grease_pencil/sculpt_twist.cc
-  grease_pencil/tint.cc
-  grease_pencil/trace.cc
-  grease_pencil/trace_util.cc
   grease_pencil/vertex_average.cc
   grease_pencil/vertex_blur.cc
   grease_pencil/vertex_paint.cc
@@ -117,13 +108,11 @@ set(SRC
   mesh/sculpt_trim.cc
   mesh/sculpt_undo.cc
 
-  paint_cursor.hh
   paint_intern.hh
 
   curves/sculpt_intern.hh
 
-  grease_pencil/grease_pencil_intern.hh
-  grease_pencil/trace_util.hh
+  grease_pencil/brush_mode_intern.hh
   grease_pencil/weight_paint.hh
 
   mesh/image_paint_intern.hh
@@ -204,7 +193,6 @@ set(LIB
   PRIVATE bf::render
   PRIVATE bf::windowmanager
   PRIVATE bf::dependencies::zstd
-  PRIVATE bf::dependencies::optional::potrace
 )
 
 if(WITH_GTESTS)
