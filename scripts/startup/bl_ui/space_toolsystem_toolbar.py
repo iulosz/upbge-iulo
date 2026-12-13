@@ -3000,87 +3000,6 @@ class _defs_image_uv_edit:
         )
 
 
-class _defs_image_uv_sculpt:
-
-    @ToolDef.from_fn
-    def grab():
-        def draw_settings(context, layout, tool):
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            layout.prop(uv_sculpt, "size")
-            layout.prop(uv_sculpt, "strength")
-            layout.popover("IMAGE_PT_uv_sculpt_curve")
-            layout.popover("IMAGE_PT_uv_sculpt_options")
-
-        def draw_cursor(context, tool, xy):
-            from gpu_extras.presets import draw_circle_2d
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            radius = uv_sculpt.size / 2
-            draw_circle_2d(xy, (1.0,) * 4, radius)
-
-        return dict(
-            idname="sculpt.uv_sculpt_grab",
-            label="Grab",
-            icon="brush.uv_sculpt.grab",
-            keymap=(),
-            draw_cursor=draw_cursor,
-            draw_settings=draw_settings,
-            options={'KEYMAP_FALLBACK'},
-        )
-
-    @ToolDef.from_fn
-    def relax():
-        def draw_settings(context, layout, tool):
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            layout.prop(uv_sculpt, "size")
-            layout.prop(uv_sculpt, "strength")
-            layout.popover("IMAGE_PT_uv_sculpt_curve")
-            layout.popover("IMAGE_PT_uv_sculpt_options")
-
-            props = tool.operator_properties("sculpt.uv_sculpt_relax")
-            layout.prop(props, "relax_method", text="Method")
-
-        def draw_cursor(context, tool, xy):
-            from gpu_extras.presets import draw_circle_2d
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            radius = uv_sculpt.size / 2
-            draw_circle_2d(xy, (1.0,) * 4, radius)
-
-        return dict(
-            idname="sculpt.uv_sculpt_relax",
-            label="Relax",
-            icon="brush.uv_sculpt.relax",
-            keymap=(),
-            draw_cursor=draw_cursor,
-            draw_settings=draw_settings,
-            options={'KEYMAP_FALLBACK'},
-        )
-
-    @ToolDef.from_fn
-    def pinch():
-        def draw_settings(context, layout, tool):
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            layout.prop(uv_sculpt, "size")
-            layout.prop(uv_sculpt, "strength")
-            layout.popover("IMAGE_PT_uv_sculpt_curve")
-            layout.popover("IMAGE_PT_uv_sculpt_options")
-
-        def draw_cursor(context, tool, xy):
-            from gpu_extras.presets import draw_circle_2d
-            uv_sculpt = context.scene.tool_settings.uv_sculpt
-            radius = uv_sculpt.size / 2
-            draw_circle_2d(xy, (1.0,) * 4, radius)
-
-        return dict(
-            idname="sculpt.uv_sculpt_pinch",
-            label="Pinch",
-            icon="brush.uv_sculpt.pinch",
-            keymap=(),
-            draw_cursor=draw_cursor,
-            draw_settings=draw_settings,
-            options={'KEYMAP_FALLBACK'},
-        )
-
-
 class _defs_grease_pencil_sculpt:
     @staticmethod
     def poll_select_mask(context):
@@ -3709,10 +3628,6 @@ class IMAGE_PT_tools_active(ToolSelectPanelHelper, Panel):
             *_tools_annotate,
             None,
             _defs_image_uv_edit.rip_region,
-            None,
-            _defs_image_uv_sculpt.grab,
-            _defs_image_uv_sculpt.relax,
-            _defs_image_uv_sculpt.pinch,
         ],
         'MASK': [
             *_tools_mask_select,

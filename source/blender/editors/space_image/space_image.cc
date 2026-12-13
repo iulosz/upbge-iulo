@@ -1013,7 +1013,6 @@ static void image_buttons_region_init(wmWindowManager *wm, ARegion *region)
 
 std::array<const char *, 4> ED_image_buttons_contexts(const bContext *C)
 {
-  const enum eContextObjectMode mode = CTX_data_mode_enum(C);
   std::array<const char *, 4> contexts_base = {nullptr};
 
   const char **contexts = contexts_base.data();
@@ -1028,9 +1027,6 @@ std::array<const char *, 4> ED_image_buttons_contexts(const bContext *C)
     case SI_MODE_MASK:
       break;
     case SI_MODE_UV:
-      if (mode == CTX_MODE_EDIT_MESH) {
-        ARRAY_SET_ITEMS(contexts, ".uv_sculpt");
-      }
       break;
   }
   return contexts_base;

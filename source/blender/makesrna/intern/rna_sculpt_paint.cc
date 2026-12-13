@@ -344,11 +344,6 @@ static std::optional<std::string> rna_PaintModeSettings_path(const PointerRNA * 
   return "tool_settings.paint_mode";
 }
 
-static std::optional<std::string> rna_UvSculpt_path(const PointerRNA * /*ptr*/)
-{
-  return "tool_settings.uv_sculpt";
-}
-
 static std::optional<std::string> rna_CurvesSculpt_path(const PointerRNA * /*ptr*/)
 {
   return "tool_settings.curves_sculpt";
@@ -433,18 +428,6 @@ static void rna_ImaPaint_canvas_update(bContext *C, PointerRNA * /*ptr*/)
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
     WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
   }
-}
-
-static void rna_UvSculpt_curve_preset_set(PointerRNA *ptr, int value)
-{
-  Scene *scene = reinterpret_cast<Scene *>(ptr->owner_id);
-  if (value == BRUSH_CURVE_CUSTOM) {
-    if (!scene->toolsettings->uvsculpt.curve_distance_falloff) {
-      scene->toolsettings->uvsculpt.curve_distance_falloff = BKE_curvemapping_add(
-          1, 0.0f, 0.0f, 1.0f, 1.0f);
-    }
-  }
-  scene->toolsettings->uvsculpt.curve_distance_falloff_preset = int8_t(value);
 }
 
 /* -------------------------------------------------------------------- */
@@ -1356,46 +1339,6 @@ static void rna_def_sculpt(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
 }
 
-static void rna_def_uv_sculpt(BlenderRNA *brna)
-{
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "UvSculpt", nullptr);
-  RNA_def_struct_path_func(srna, "rna_UvSculpt_path");
-  RNA_def_struct_ui_text(srna, "UV Sculpting", "");
-  RNA_def_struct_clear_flag(srna, STRUCT_UNDO);
-
-  prop = RNA_def_property(srna, "size", PROP_INT, PROP_PIXEL_DIAMETER);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_range(prop, 1, MAX_BRUSH_PIXEL_DIAMETER, 1, 1);
-  RNA_def_property_range(prop, 1, MAX_BRUSH_PIXEL_DIAMETER * 10);
-  RNA_def_property_ui_text(prop, "Size", "");
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
-
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Strength", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
-
-  prop = RNA_def_property(srna, "curve_distance_falloff", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Falloff Curve", "");
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
-
-  prop = RNA_def_property(srna, "curve_distance_falloff_preset", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_brush_curve_preset_items);
-  RNA_def_property_ui_text(prop, "Falloff Curve Preset", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_UvSculpt_curve_preset_set", nullptr);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
-}
-
 static void rna_def_gp_paint(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -2139,7 +2082,6 @@ void RNA_def_sculpt_paint(BlenderRNA *brna)
   rna_def_unified_paint_settings(brna);
   rna_def_mesh_automasking_settings(brna);
   rna_def_sculpt(brna);
-  rna_def_uv_sculpt(brna);
   rna_def_gp_paint(brna);
   rna_def_gp_vertexpaint(brna);
   rna_def_gp_sculptpaint(brna);

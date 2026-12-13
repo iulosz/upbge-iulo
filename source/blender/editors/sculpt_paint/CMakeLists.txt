@@ -29,7 +29,6 @@ set(SRC
   paint_stroke.cc
   paint_utils.cc
   palette.cc
-  sculpt_uv.cc
 
   curves/sculpt_add.cc
   curves/sculpt_brush.cc

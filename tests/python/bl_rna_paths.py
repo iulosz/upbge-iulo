@@ -80,8 +80,6 @@ class TestRnaAncestors(unittest.TestCase):
             # These paths are problematic to process, skip for the time being.
             SKIP_PROPERTIES = {
                 bpy.types.Depsgraph.bl_rna.properties["object_instances"],
-                # XXX To be removed once #133551 is fixed.
-                bpy.types.ToolSettings.bl_rna.properties["uv_sculpt"],
             }
 
             for p in struct.bl_rna.properties:

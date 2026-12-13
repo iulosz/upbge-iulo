@@ -541,12 +541,6 @@ void paint_curve_mask_cache_update(CurveMaskCache *curve_mask_cache,
                                    float radius,
                                    const float cursor_position[2]);
 
-/* `sculpt_uv.cc` */
-
-void SCULPT_OT_uv_sculpt_grab(wmOperatorType *ot);
-void SCULPT_OT_uv_sculpt_relax(wmOperatorType *ot);
-void SCULPT_OT_uv_sculpt_pinch(wmOperatorType *ot);
-
 /* paint_utils.cc */
 float paint_calc_object_space_radius(const ViewContext &vc,
                                      const float3 &center,

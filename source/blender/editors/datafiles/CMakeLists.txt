@@ -53,9 +53,6 @@ set_property(GLOBAL PROPERTY ICON_GEOM_NAMES
   brush.sculpt
   brush.sculpt.paint
   brush.sculpt.simplify
-  brush.uv_sculpt.grab
-  brush.uv_sculpt.pinch
-  brush.uv_sculpt.relax
   none
   ops.armature.bone.roll
   ops.armature.extrude_cursor
