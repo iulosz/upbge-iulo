@@ -37,7 +37,6 @@ set(LIB
   PRIVATE bf::windowmanager
   PRIVATE bf::dependencies::thorvg
   PRIVATE bf::dependencies::optional::pugixml
-  PRIVATE bf::dependencies::optional::haru
   bf_io_common
 )
 
@@ -47,10 +46,5 @@ if(WITH_PUGIXML)
   )
 endif()
 
-if(WITH_HARU)
-  list(APPEND SRC
-    intern/grease_pencil_io_export_pdf.cc
-  )
-endif()
 
 blender_add_lib(bf_io_grease_pencil "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
