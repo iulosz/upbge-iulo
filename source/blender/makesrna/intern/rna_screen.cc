@@ -220,6 +220,10 @@ static const EnumPropertyItem *rna_Area_ui_type_itemf(bContext *C,
     }
 
     SpaceType *st = item_from->identifier[0] ? BKE_spacetype_from_id(item_from->value) : nullptr;
+    /* The Video Sequence Editor is optional, don't offer it when it isn't registered. */
+    if (item_from->value == SPACE_SEQ && item_from->identifier[0] && st == nullptr) {
+      continue;
+    }
     int totitem_prev = totitem;
     if (C && st && st->space_subtype_item_extend != nullptr) {
       st->space_subtype_item_extend(C, &item, &totitem);

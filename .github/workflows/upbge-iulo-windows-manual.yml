@@ -78,6 +78,7 @@ jobs:
           ninja --version
 
       - name: Configure, build and install experimental Release
+        id: build
         shell: cmd
         run: |
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
@@ -104,7 +105,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Background startup or build-options check failed.' }
           @("Source branch: $env:SOURCE_BRANCH", "Source commit: $env:SOURCE_SHA", "Build profile: $env:BUILD_PROFILE") | Set-Content -Encoding utf8 install/UPBGE-Iulo-build.txt
 
+      - name: Validate UI startup registration
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'install/blender.exe'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'src/build_files/utils/ci_validate_ui.py'
+          $log = Join-Path $env:RUNNER_TEMP 'ui-startup.log'
+          & $exe --background --factory-startup -noaudio --python-exit-code 1 --python $script 2>&1 |
+            ForEach-Object { "$_" } | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          # Errors raised while Blender registers its scripts do not change the exit code.
+          $errors = Select-String -Path $log -Pattern 'Traceback \(most recent call last\)', 'registering class', 'validating class'
+          if ($errors) { throw "Python errors during startup:`n$($errors.Line -join "`n")" }
+          if ($code -ne 0) { throw 'UI startup validation failed.' }
+
+      # Keep the build downloadable for manual inspection when a validation step fails.
       - name: Upload portable Windows build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: upbge-iulo-windows-x64-experimental-${{ env.SOURCE_SHA }}

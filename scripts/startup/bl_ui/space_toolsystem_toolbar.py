@@ -4280,8 +4280,12 @@ classes = (
     IMAGE_PT_tools_active,
     NODE_PT_tools_active,
     VIEW3D_PT_tools_active,
-    SEQUENCER_PT_tools_active,
 )
+
+# The "SEQUENCE_EDITOR" space type only exists when its editor is built. Registering a panel for a
+# missing space type raises and stops the registration of every `bl_ui` module that follows.
+if bpy.app.build_options.editor_sequencer:
+    classes += (SEQUENCER_PT_tools_active,)
 
 if __name__ == "__main__":  # only for live edit.
     from bpy.utils import register_class
